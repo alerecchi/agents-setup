@@ -1,0 +1,5 @@
+interface:
+  display_name: "Task done"
+  short_description: "Done gate after implementation"
+policy:
+  allow_implicit_invocation: false

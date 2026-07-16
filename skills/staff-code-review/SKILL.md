@@ -1,6 +1,6 @@
 ---
 name: staff-code-review
-description: Audit code changes, especially AI-generated code, for correctness, security, production risk, architectural fit, unnecessary code, duplicated behavior, and test quality. Use when the user asks to review code, audit a change, inspect uncommitted work, evaluate tests, or check implementation quality.
+description: Staff-level code-change audit.
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Run a staff-level, skeptical audit of the requested change. If the user does not name a branch, commit, PR, or patch, review the current uncommitted work, including staged and unstaged changes.
 
-The review is complete only when every changed file, every changed hunk, and every changed line has been considered.
+Default to a risk-focused review. If the user asks for an exhaustive or line-by-line review, audit every changed line.
 
 ## Workflow
 
@@ -28,16 +28,18 @@ The review is complete only when every changed file, every changed hunk, and eve
    - Read nearby unchanged code when needed to understand the behavior.
    - Follow call sites, imports, types, tests, and configuration when they affect the change.
 
-4. Run the line audit.
-   For every changed line, ask:
+4. Audit risky lines.
+   For risky, surprising, duplicated, security-sensitive, test-related, or architecture-significant changes, ask:
    - Does this line need to exist?
    - Is it solving a real requirement?
-   - Is the same behavior already implemented elsewhere in the changed code or nearby code?
+   - Is the behavior already implemented nearby?
    - Is this abstraction earning its cost?
-   - Is this branch, option, type, mock, helper, or config now unused or redundant?
+   - Is this branch, option, type, mock, helper, or config unused or redundant?
    - Could this line create a correctness, security, reliability, or maintenance risk?
 
    If a line looks unnecessary, duplicated, speculative, or over-engineered, either report it or explicitly decide why it is harmless enough to leave alone.
+
+   In exhaustive mode, run this audit for every changed line.
 
 5. Inspect tests.
    - Identify which behavior the tests prove.
@@ -61,54 +63,20 @@ The review is complete only when every changed file, every changed hunk, and eve
 
 ## Review Criteria
 
-### Correctness
-
-Look for broken business logic, invalid assumptions, incorrect edge cases, bad state
-transitions, race conditions, data loss, API contract breaks, backwards compatibility
-breaks, and error handling gaps.
-
-### Security And Production Risk
-
-Look for injection, auth bypasses, sensitive data exposure, unsafe parsing or
-deserialization, insecure defaults, missing validation, unsafe filesystem/network/shell
-operations, secret or personal data logging, abuse risks, observability gaps, rollback
-risks, and reliability hazards.
-
-### Architecture And Maintainability
-
-Look for conflicts with `AGENTS.md`, `CONTEXT.md`, or ADRs; duplicated logic;
-unnecessary abstractions; speculative options; leaky boundaries; tight coupling that
-creates real risk; inconsistent domain language; and code that does not match existing
-project patterns.
+Prioritize concrete risks in correctness, security, production reliability,
+architecture fit, unnecessary code, duplicated behavior, and tests that fail to prove
+the behavior.
 
 AI-generated code deserves extra deletion pressure: helpers, wrappers, types, comments,
 tests, mocks, fallbacks, config, and branches must each earn their place.
 
-### Tests
-
-Tests should prove behavior, not implementation trivia. Flag tests that would pass
-despite the bug, tests that mock the unit under test, broad mocks that hide integration
-failures, missing edge cases, nondeterminism, and snapshots without meaningful
-assertions.
-
 ## Output Format
 
-Lead with findings. Group them in this order:
+Lead with findings, grouped in this order:
 
 ## Blocking Findings
 
-### Short finding title
-
-**Where:** `path/to/file.ext:line`
-
-**Issue:**  
-Explain exactly what is wrong.
-
-**Why it matters:**  
-Explain the concrete risk or impact.
-
-**How to fix:**  
-Explain the fix. Include corrected code only when it makes the fix clearer.
+Each finding must include `path:line`, issue, impact, and fix.
 
 ## Non-Blocking Suggestions
 
@@ -121,11 +89,4 @@ decision. Be clear about what evidence is missing.
 
 ## No Findings
 
-If there are no blocking findings, no non-blocking suggestions, and no user-review
-items, write:
-
-No findings.
-
-I reviewed the target change for correctness, security risk, production risk,
-architecture alignment, test quality, project standards, duplicated behavior, and
-unnecessary code. I did not find anything that needs to be addressed.
+If there are no blocking findings, no non-blocking suggestions, and no user-review items, write: `No findings.`

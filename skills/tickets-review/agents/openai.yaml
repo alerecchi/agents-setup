@@ -1,0 +1,5 @@
+interface:
+  display_name: "Tickets Review"
+  short_description: "Checks if PRD requirements are contained in a group of tickets"
+policy:
+  allow_implicit_invocation: false

@@ -1,80 +1,88 @@
 ---
 name: task-done
-description: Done gate for code work. Use after TDD implementation, after implementing a ticket, before declaring implementation complete, after follow-up code changes unless the user waives the full gate, or when the user asks to verify that work is done.
+description: Done gate after /tdd or other implementation work, ticket completion, PR readiness, explicit verification, or implementation wrap-up. Use Quick Gate for small follow-ups unless the user asks for Full Gate.
+disable-model-invocation: true
 ---
 
 # Task Done
 
 ## Rule
 
-This skill is the done gate for implementation work.
+Use the lightest gate that fits the final diff. Only say the task is complete when the selected gate passes, required review findings are handled, and applicable ticket/status updates are done.
 
-Only say the task is complete when required checks pass, required reviews have been handled, and any requested ticket/status update is done. If a step cannot run, report that the task is not fully verified unless the user explicitly waives that step.
+If a required step cannot run, report that the task is not fully verified unless the user explicitly waives it. If the user asked only for verification, report failures and stop. If the user asked you to complete implementation work, fix failed checks and valid review findings.
 
-This skill verifies work and reports the result. When a required check or valid review finding fails, fix it only if the user has asked you to complete the implementation work. If the user asked only for verification, report the failure and stop.
+Do not rerun Staff Code Reviewer or CodeRabbit in the same task unless the user explicitly approves the second run. If follow-up edits happen after either reviewer ran, summarize the changed files and ask whether to rerun heavyweight review.
 
-## Steps
+## Choose the Gate
 
-1. Establish the scope.
+Default to Quick Gate.
 
-   Inspect the current git state and identify the changed files, project root, stack, and available check commands. If the chat includes a ticket file, issue, PRD, acceptance criteria, or implementation brief, keep that as the review target.
+Use Quick Gate for small follow-ups, mechanical fixes, copy/style-only edits, test-only updates, or changes limited to one local behavior.
 
-   Completion criterion: you can state what changed, what standard the work must satisfy, and which checks/reviews will run.
+Use Full Gate for ticket completion, PR readiness, broad refactors, cross-module behavior, data/schema changes, auth/security changes, dependency changes, release-bound work, or explicit full verification.
 
-2. Run required local checks.
+A follow-up is small when it does not broaden the original scope or touch shared contracts, security-sensitive behavior, persistence, routing, build config, dependencies, or cross-module logic.
 
-   For a React app, run checks from the project root with `pnpm`: `pnpm run format`, `pnpm run build` and `pnpm test`. 
+## Quick Gate
 
-   Completion criterion: every required local check has passed, failed with output summarized, or been skipped with a concrete reason.
+1. Establish scope.
 
-3. Run Staff Code Reviewer.
+   Inspect git state, changed files, project root, stack, and available check commands. If the chat includes a ticket, issue, PRD, acceptance criteria, or brief, use it as the target.
 
-   Ask for permission to run a Staff Code Reviewer subagent unless the user has already explicitly authorized subagents. The subagent should review the uncommitted changes. When a ticket file or brief is available in the chat, run the subagent without extra conversation context and provide only that ticket or brief as input.
+2. Reuse valid prior checks.
 
-   Ask the subagent to review correctness, missing tests, regressions, security risk, and maintainability. Address all valid comments when you are completing implementation work. If a comment is not worth addressing, explain why. If you cannot spawn the subagent, explain why.
+   Check the conversation for local checks already run against the current or near-current diff. Reuse a passing check when no later change can affect it; otherwise mark it invalidated.
 
-   Completion criterion: every Staff Code Reviewer comment is fixed, rejected with rationale, or reported as unresolved.
+3. Run affected local checks.
 
-4. Run CodeRabbit.
+   Run only missing or affected checks from the project root. For a React app using `pnpm`, prefer `pnpm run format`, `pnpm run build`, and `pnpm test` when they cover the change; use narrower commands when clearly sufficient.
 
-   Use the CodeRabbit skill on the uncommitted code, and run required CodeRabbit commands outside the sandbox. Address all valid comments when you are completing implementation work. If a comment is not worth addressing, explain why. If CodeRabbit does not work, explain why.
+4. Report the result.
 
-   Completion criterion: every CodeRabbit comment is fixed, rejected with rationale, or reported as unresolved.
+   Do not run Staff Code Reviewer or CodeRabbit in Quick Gate unless the user asks.
 
-5. Re-check after fixes.
+Quick Gate is complete when each relevant local check passed, failed with output summarized, was reused with rationale, or was skipped with a concrete reason.
 
-   If you changed files while handling failed checks or review comments, rerun the local checks affected by those changes. If the impact is broad or uncertain, rerun the Staff Code Reviewer and CodeRabbit again.
+## Full Gate
 
-   Completion criterion: the final working tree state, not an earlier state, has been checked or the missing re-check is reported.
+1. Run Quick Gate.
 
-6. Update ticket/status if applicable.
+2. Run Staff Code Reviewer once.
 
-   If a ticket, issue, PR, checklist is available in the chat, set the status to `done`, do it after the done gate is green.
+   Ask for permission unless the user already authorized subagents. Review uncommitted changes. When a ticket or brief is available, give the subagent only that target, not extra conversation context. Ask it to review correctness, missing tests, regressions, security risk, and maintainability.
 
-   Completion criterion: requested status updates are done, or the report explains why they were not.
+3. Run CodeRabbit once.
 
-## Follow-up Changes
+   Use the CodeRabbit skill on uncommitted code. Run required CodeRabbit commands outside the sandbox because CodeRabbit needs that access to work.
 
-If the user asks for a small follow-up change after a completed implementation, do the requested change and run only the checks that directly cover that change.
+4. Handle findings and re-check.
 
-Report that Staff Code Reviewer and CodeRabbit were skipped because the follow-up is small.
+   Fix valid findings when completing implementation work. Reject non-actionable findings with rationale. If you changed files, rerun affected local checks; rerun Staff Code Reviewer or CodeRabbit only with user approval.
+
+Full Gate is complete when Quick Gate is complete and every Staff Code Reviewer and CodeRabbit comment is fixed, rejected with rationale, or reported as unresolved.
+
+## Ticket/Status Updates
+
+If the work came from a ticket, issue, PR checklist, or tracked brief, set its status to `done` after the selected gate is green. If no writable tracker is available, or the gate is not green, report why status was not updated.
 
 ## Task Done Report
 
 ```md
-- Build: passed / failed / skipped / n/a
-- Format/Lint: passed / failed / skipped / n/a
-- Tests: passed / failed / skipped / n/a
-- Staff Code Reviewer: completed / unavailable / skipped
-- CodeRabbit: completed / failed / skipped / n/a
-- Re-check after fixes: passed / failed / skipped / n/a
+- Gate: quick / full
+- Build: passed / failed / skipped / reused / n/a
+- Format/Lint: passed / failed / skipped / reused / n/a
+- Tests: passed / failed / skipped / reused / n/a
+- Staff Code Reviewer: completed / unavailable / skipped / needs permission
+- CodeRabbit: completed / failed / skipped / needs permission / n/a
+- Re-check after fixes: passed / failed / skipped / reused / n/a
 - Ticket/status update: yes / no / n/a
 
 Summary:
-[Final state and any important notes]
+[Final state and important notes]
 
 Notes:
-[Skipped checks, unresolved comments, rejected comments, failures, or user waivers]
+[Skipped checks, reused checks, unresolved comments, rejected comments, failures, or user waivers]
 ```
 
-Only say the task is complete if all required checks and reviews passed, or if skipped steps were explicitly waived by the user.
+Only say the task is complete if the selected gate passed and skipped required steps were explicitly waived by the user.

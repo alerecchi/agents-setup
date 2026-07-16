@@ -1,0 +1,5 @@
+interface:
+  display_name: "Staff Code Review"
+  short_description: "Staff-level code-change audit"
+policy:
+  allow_implicit_invocation: false
