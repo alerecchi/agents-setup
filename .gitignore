@@ -1,0 +1,7 @@
+maintainer-only/use-jj-maintainers-only/refresh-evidence/
+maintainer-only/use-jj-maintainers-only/evaluation/artifacts/
+
+**/*.pyc
+**/__pycache__/
+
+**/.scratch/

@@ -1,0 +1,82 @@
+{
+  "audit_date": "2026-07-29",
+  "auditor": "maintainer implementation of issue #3",
+  "jj_version": "jj 0.43.0",
+  "release_commit": "89f62ed",
+  "official_sources": [
+    {
+      "purpose": "exact release identity, breaking changes, and fetch behavior",
+      "url": "https://github.com/jj-vcs/jj/releases/tag/v0.43.0"
+    },
+    {
+      "purpose": "official generated command reference",
+      "url": "https://docs.jj-vcs.dev/latest/cli-reference/"
+    },
+    {
+      "purpose": "bookmark semantics",
+      "url": "https://docs.jj-vcs.dev/latest/bookmarks/"
+    },
+    {
+      "purpose": "operation-log semantics and recovery boundary",
+      "url": "https://docs.jj-vcs.dev/latest/operation-log/"
+    },
+    {
+      "purpose": "working-copy commit semantics",
+      "url": "https://docs.jj-vcs.dev/latest/working-copy/"
+    },
+    {
+      "purpose": "first-class conflict semantics",
+      "url": "https://docs.jj-vcs.dev/latest/conflicts/"
+    }
+  ],
+  "reviewed_runtime_sources": [
+    "SKILL.md",
+    "references/handling-version-differences.md",
+    "references/publishing-changes.md",
+    "references/resolving-conflicts-and-recovering.md",
+    "references/synchronizing-remotes.md",
+    "references/using-task-workspaces.md",
+    "references/working-with-changes.md"
+  ],
+  "findings": [
+    "The runtime declares one exact supported version and its mismatch path uses only installed focused help.",
+    "Bookmark track and untrack forms use bookmark@remote syntax retained by v0.43.0.",
+    "Fetch is treated as remote-state observation; any subsequent owner-scoped integration remains an explicit separate rebase.",
+    "All prescribed rewrites have explicit revision, source, branch, destination, message, or fileset inputs.",
+    "All publication forms use selector-matched dry-run followed by a separately recorded authorization.",
+    "No runtime workflow prescribes absorb, interactive selection, a merge tool, a pager, or raw Git when jj supplies the operation.",
+    "Routine setup uses raw Git only for bare remote initialization, which jj does not provide."
+  ],
+  "help_hash_algorithm": "sha256 of UTF-8 stdout from the installed command",
+  "help_probes": {
+    "jj help abandon": "7184b0021ecec9f3c2e3c3084dd1312d979b84f8c1602c680fe6b833814ba785",
+    "jj help bookmark create": "7fedc88c55dbe177744526a9e6f2b1feef195c6aa55122c062756525c6bc33e3",
+    "jj help bookmark delete": "716679dae2787f4b67d94a26662f9e4b43286ab72c7cb0542ff15ef0c70ab31a",
+    "jj help bookmark forget": "9748ccdf63c870cb1b4e9134549e80a9c6c92759fa3d9b969a7a61834eacca1e",
+    "jj help bookmark move": "86da13de113596c31422374f02ade319c55e5705cd0028144f1199c2dde8913b",
+    "jj help bookmark track": "0320ffb86fd7313ddb39a529383299ab87bcf26441929c0241278edcb962cf3d",
+    "jj help bookmark untrack": "cfb10fe4caa71d7c2ce919ce24e0028cc9e1bbc78d381727fda445d032897cae",
+    "jj help git fetch": "ce686a801c1565d46f12fdbcce6e179d6761adc6416bfde79d11a50f1b3811ef",
+    "jj help git init": "9012d466f5112e45cd0b536f44bc6f17b997ceee5c44b6d7fd0928ee8c089ff7",
+    "jj help git push": "17bd582a457df40a00fea74805c902e94b66758e7b874438c7b807e48db4389e",
+    "jj help op log": "a5cf61990c9971334543582d267fe26fe7eeb513ecc71582851891323d107b05",
+    "jj help op restore": "0355641549433e0d99bb31e93d4964e0ba1e913028f122c800d7932aed8ecf6f",
+    "jj help op revert": "9abab8d79c0541f67141120a4ec0fe08b0d0b8d815b9d3ef44290e5748984526",
+    "jj help op show": "5cb9ddef68d4dc3a97a0ebc78d80ead798620b77321745529fa059e734fc06dd",
+    "jj help rebase": "f2446c0470f1b23194052371a5f92c9c1c057371c7f4472b26e679bd5fed6703",
+    "jj help redo": "971b18977db1a7e9a55943ce4b11ffd69ead522c812500b9dfb4b63de5893c47",
+    "jj help resolve": "941af13387513c7f360af1d5e01e22acc34c4fcd33fa693b599d32dfe6ff571e",
+    "jj help restore": "66d5ced310728476231ce5c187b189e291a19a39b5930727ce65829a294c44a7",
+    "jj help revert": "2ce2f5ee6c2c578f3077fe1ce1e7eb52bfda02e508ec3e03903174230afc4920",
+    "jj help split": "5138a234e2b678eb902019666963f2a6a3ec8f234fc0439ce849788472554629",
+    "jj help squash": "1921f529a463e34aad4649115049ca9ca281a90ad23188a64f39f8f8f398d0bc",
+    "jj help status": "abe19fa5351221dac89a7b5163d5758063eb38c95d148ada4a90f9da5b477766",
+    "jj help undo": "47d35c0eba79c8e2509e9a62e970816f357526db6371852831d32c2c0ef1a03b",
+    "jj help workspace add": "21b0859d0a2b864d9378271242f6f3dc32199e9feb9c9df6703ca6df2cf255b4",
+    "jj help workspace forget": "c18f3ef2e8c4a9ac02728460af0f175209baa2e7a9f380f7d25b14589a300933",
+    "jj help workspace list": "c1378ce25f1b27849c72cba33f130a97f3bcbee162375db91e61bcad6196ee0c",
+    "jj help workspace root": "de077cdf42e372900c0b22e39a4cb437bf9c7051a12f78e86887edd990c82699",
+    "jj help workspace update-stale": "cc0ca3e790e78a8176832706a386f78c58a12d8735c804082f183a1ca5c17cff"
+  }
+}
+

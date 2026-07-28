@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+
+EVALUATION_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec python3 "$EVALUATION_ROOT/lib/run_evaluation.py" \
+  --evaluation-root "$EVALUATION_ROOT" "$@"
+

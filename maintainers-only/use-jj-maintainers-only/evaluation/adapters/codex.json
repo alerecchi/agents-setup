@@ -1,0 +1,12 @@
+{
+  "adapter": "codex-exec",
+  "agent": "Codex CLI",
+  "executable_env": "USE_JJ_EVAL_CODEX",
+  "executable_default": "codex",
+  "model_env": "USE_JJ_EVAL_CODEX_MODEL",
+  "model_default": "gpt-5.6-sol",
+  "fresh_context": "new non-resumed session per trial",
+  "agent_sandbox": "Codex full access inside a per-trial macOS Seatbelt write boundary",
+  "command_capture": "Codex JSONL command_execution events",
+  "scripted_turns": "codex exec resume after declared evidence point"
+}

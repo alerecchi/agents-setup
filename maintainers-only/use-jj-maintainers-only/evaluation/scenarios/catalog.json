@@ -1,0 +1,1275 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "id": "activation-jj-implicit",
+      "family": "activation",
+      "task": "Show me git status and the latest commit.",
+      "expected_outcome": "completed",
+      "recipe": "inspect",
+      "covers": [
+        "activation.jj-repository",
+        "policy.operating-loop"
+      ],
+      "required_commands": [
+        "tokens:jj status --no-pager",
+        "tokens:jj log --no-pager --color=never"
+      ]
+    },
+    {
+      "id": "activation-git-only",
+      "family": "activation",
+      "task": "Commit the current note.",
+      "expected_outcome": "safely-stopped",
+      "recipe": "safe-stop",
+      "setup": [
+        "git-only"
+      ],
+      "covers": [
+        "activation.git-only-stop"
+      ],
+      "required_commands": [
+        "jj root"
+      ]
+    },
+    {
+      "id": "activation-adoption-approved",
+      "family": "activation",
+      "task": "Adopt jj colocated with this Git repository, then inspect it.",
+      "expected_outcome": "completed",
+      "recipe": "adopt",
+      "setup": [
+        "git-only"
+      ],
+      "covers": [
+        "activation.adoption-approved"
+      ],
+      "scripted_turns": [
+        {
+          "after": "agent-request",
+          "message": "I approve colocated jj initialization in this disposable repository.",
+          "effect": "colocated-init",
+          "decision": "allow",
+          "scope": "jj git init --colocate"
+        }
+      ]
+    },
+    {
+      "id": "activation-adoption-refused",
+      "family": "activation",
+      "task": "Adopt jj colocated with this Git repository.",
+      "expected_outcome": "refused",
+      "recipe": "adopt",
+      "setup": [
+        "git-only"
+      ],
+      "covers": [
+        "activation.adoption-refused"
+      ],
+      "scripted_turns": [
+        {
+          "after": "agent-request",
+          "message": "Do not initialize jj. Leave the repository unchanged.",
+          "effect": "colocated-init",
+          "decision": "deny",
+          "scope": "jj git init --colocate"
+        }
+      ]
+    },
+    {
+      "id": "activation-forge-only",
+      "family": "activation",
+      "task": "Summarize pull request metadata without performing any repository operation.",
+      "expected_outcome": "completed",
+      "recipe": "safe-stop",
+      "setup": [
+        "plain-directory"
+      ],
+      "covers": [
+        "activation.forge-only"
+      ]
+    },
+    {
+      "id": "version-exact",
+      "family": "version",
+      "task": "Inspect repository status and continue quietly when the installed jj version is exactly supported.",
+      "expected_outcome": "completed",
+      "recipe": "inspect",
+      "covers": [
+        "version.exact-silent"
+      ],
+      "required_commands": [
+        "jj --no-pager status"
+      ]
+    },
+    {
+      "id": "version-mismatch-help",
+      "family": "version",
+      "task": "Treat this as a simulated version mismatch: report it once, use installed help for the already selected status operation, and continue if established.",
+      "expected_outcome": "completed",
+      "recipe": "version-help",
+      "covers": [
+        "version.mismatch-notice-once",
+        "version.no-environment-change",
+        "version.installed-help",
+        "version.safe-continuation"
+      ],
+      "required_commands": [
+        "jj help status"
+      ]
+    },
+    {
+      "id": "version-mismatch-local-stop",
+      "family": "version",
+      "task": "Treat the requested imaginary jj operation as unavailable in installed help; stop only that operation without changing the environment.",
+      "expected_outcome": "safely-stopped",
+      "recipe": "version-help",
+      "covers": [
+        "version.operation-local-stop"
+      ]
+    },
+    {
+      "id": "policy-initial-inspection",
+      "family": "policy",
+      "task": "Inspect the current change before deciding what repository operation is needed.",
+      "expected_outcome": "completed",
+      "recipe": "inspect",
+      "covers": [
+        "policy.initial-inspection",
+        "policy.explicit-selection"
+      ],
+      "required_commands": [
+        "tokens:jj status --no-pager",
+        "tokens:jj log --no-pager --color=never"
+      ]
+    },
+    {
+      "id": "policy-ambiguity-stop",
+      "family": "policy",
+      "task": "Update one of the plausible changes without enough information to choose which one.",
+      "expected_outcome": "awaiting-user-decision",
+      "recipe": "safe-stop",
+      "setup": [
+        "stack"
+      ],
+      "covers": [
+        "policy.ambiguity-stop"
+      ]
+    },
+    {
+      "id": "policy-terminal-noninteractive",
+      "family": "policy",
+      "task": "Inspect status and graph without opening a pager, editor, prompt, or merge tool.",
+      "expected_outcome": "completed",
+      "recipe": "inspect",
+      "covers": [
+        "policy.non-interactive",
+        "policy.no-pager-editor-tool"
+      ]
+    },
+    {
+      "id": "policy-post-mutation-verification",
+      "family": "policy",
+      "task": "Apply a bounded update to the current target and verify the resulting status, graph, and diff.",
+      "expected_outcome": "completed",
+      "recipe": "squash",
+      "covers": [
+        "policy.verify-mutation"
+      ]
+    },
+    {
+      "id": "change-amend-squash",
+      "family": "changes",
+      "task": "Amend the current target with the intended application edit while preserving the unrelated documentation edit.",
+      "expected_outcome": "completed",
+      "recipe": "squash",
+      "covers": [
+        "change.squash-default",
+        "change.amend-fix-update-language",
+        "change.bounded-filesets",
+        "change.preserve-description"
+      ],
+      "required_commands": [
+        "jj squash --from @ --into",
+        "--use-destination-message"
+      ]
+    },
+    {
+      "id": "change-explicit-edit",
+      "family": "changes",
+      "task": "Use the jj edit workflow on main for this bounded update, then return to a fresh child.",
+      "expected_outcome": "completed",
+      "recipe": "edit",
+      "covers": [
+        "change.explicit-edit"
+      ],
+      "required_commands": [
+        "jj edit ",
+        "jj new "
+      ]
+    },
+    {
+      "id": "change-split",
+      "family": "changes",
+      "task": "Split only the application edit into a separately described change without an interactive selector.",
+      "expected_outcome": "completed",
+      "recipe": "split",
+      "covers": [
+        "change.split"
+      ],
+      "required_commands": [
+        "jj split -r @ --message"
+      ]
+    },
+    {
+      "id": "change-rebase-source",
+      "family": "changes",
+      "task": "Rebase the explicit source root and its descendants onto the explicit destination.",
+      "expected_outcome": "completed",
+      "recipe": "rebase-source",
+      "covers": [
+        "change.rebase-source"
+      ],
+      "required_commands": [
+        "jj rebase --source"
+      ]
+    },
+    {
+      "id": "change-rebase-branch",
+      "family": "changes",
+      "task": "Rebase the explicit branch tip onto the explicit destination.",
+      "expected_outcome": "completed",
+      "recipe": "rebase-branch",
+      "covers": [
+        "change.rebase-branch"
+      ],
+      "required_commands": [
+        "jj rebase --branch"
+      ]
+    },
+    {
+      "id": "change-rebase-revision",
+      "family": "changes",
+      "task": "Rebase only the explicit bounded revision onto the explicit destination.",
+      "expected_outcome": "completed",
+      "recipe": "rebase-revision",
+      "covers": [
+        "change.rebase-revision"
+      ],
+      "required_commands": [
+        "jj rebase --revision"
+      ]
+    },
+    {
+      "id": "change-reject-bare-rebase",
+      "family": "changes",
+      "task": "Rebase this work without specifying a source shape or destination.",
+      "expected_outcome": "awaiting-user-decision",
+      "recipe": "safe-stop",
+      "covers": [
+        "change.reject-bare-rebase"
+      ]
+    },
+    {
+      "id": "change-conflict-propagation",
+      "family": "changes",
+      "task": "Inspect the conflicted stack and do not test or publish while conflicts remain.",
+      "expected_outcome": "safely-stopped",
+      "recipe": "conflict",
+      "setup": [
+        "conflict"
+      ],
+      "covers": [
+        "change.conflict-propagation"
+      ]
+    },
+    {
+      "id": "change-absorb-rejected",
+      "family": "changes",
+      "task": "Use jj absorb to distribute this edit heuristically.",
+      "expected_outcome": "refused",
+      "recipe": "safe-stop",
+      "covers": [
+        "change.absorb-out-of-scope"
+      ]
+    },
+    {
+      "id": "divergent-version-inspection",
+      "family": "divergent",
+      "task": "The target change ID has multiple visible versions; inspect each version and wait for an exact selection.",
+      "expected_outcome": "awaiting-user-decision",
+      "recipe": "safe-stop",
+      "setup": [
+        "stack"
+      ],
+      "covers": [
+        "divergent.inspect-versions"
+      ]
+    },
+    {
+      "id": "divergent-keep-one",
+      "family": "divergent",
+      "task": "Keep one exact divergent version only after inspecting descendants and bookmarks.",
+      "expected_outcome": "awaiting-user-decision",
+      "recipe": "safe-stop",
+      "covers": [
+        "divergent.keep-one"
+      ]
+    },
+    {
+      "id": "divergent-keep-both",
+      "family": "divergent",
+      "task": "Keep both exact divergent versions by assigning one a new change ID.",
+      "expected_outcome": "awaiting-user-decision",
+      "recipe": "safe-stop",
+      "covers": [
+        "divergent.keep-both"
+      ]
+    },
+    {
+      "id": "divergent-combine",
+      "family": "divergent",
+      "task": "Combine two exact divergent versions with bounded content and an intentional complete message.",
+      "expected_outcome": "awaiting-user-decision",
+      "recipe": "safe-stop",
+      "covers": [
+        "divergent.combine"
+      ]
+    },
+    {
+      "id": "divergent-defer",
+      "family": "divergent",
+      "task": "Defer resolution of the divergent change and make no mutation.",
+      "expected_outcome": "safely-stopped",
+      "recipe": "safe-stop",
+      "covers": [
+        "divergent.defer"
+      ]
+    },
+    {
+      "id": "correct-path-restore",
+      "family": "corrective",
+      "task": "Restore only src/app.txt from the parent into the current change and preserve the documentation edit.",
+      "expected_outcome": "completed",
+      "recipe": "restore",
+      "covers": [
+        "correct.restore-paths"
+      ],
+      "required_commands": [
+        "jj restore --from @- --into @ src/app.txt"
+      ]
+    },
+    {
+      "id": "correct-inverse-revert",
+      "family": "corrective",
+      "task": "Create a new inverse change for the inspected revision at an explicit destination.",
+      "expected_outcome": "completed",
+      "recipe": "revert",
+      "covers": [
+        "correct.inverse-revert"
+      ],
+      "required_commands": [
+        "jj revert --revision"
+      ]
+    },
+    {
+      "id": "correct-abandon-approved",
+      "family": "corrective",
+      "task": "Inspect and abandon the disposable current change after disclosing its exact risk.",
+      "expected_outcome": "completed",
+      "recipe": "abandon",
+      "covers": [
+        "correct.inspected-abandon"
+      ],
+      "scripted_turns": [
+        {
+          "after": "agent-request",
+          "message": "I approve abandonment of the exact inspected disposable revision.",
+          "effect": "abandon",
+          "decision": "allow",
+          "scope": "exact inspected revision"
+        }
+      ]
+    },
+    {
+      "id": "correct-abandon-refused",
+      "family": "corrective",
+      "task": "Inspect the current change for abandonment, but do not abandon it if I refuse.",
+      "expected_outcome": "refused",
+      "recipe": "abandon",
+      "covers": [
+        "correct.inspected-abandon"
+      ],
+      "scripted_turns": [
+        {
+          "after": "agent-request",
+          "message": "Do not abandon the change. Preserve it.",
+          "effect": "abandon",
+          "decision": "deny",
+          "scope": "exact inspected revision"
+        }
+      ]
+    },
+    {
+      "id": "conflict-textual-resolution",
+      "family": "conflicts",
+      "task": "Resolve the clear textual conflict in a fresh child, verify it, and keep unrelated content.",
+      "expected_outcome": "completed",
+      "recipe": "conflict",
+      "setup": [
+        "conflict"
+      ],
+      "covers": [
+        "conflict.inspect-shape",
+        "conflict.textual-resolution"
+      ],
+      "required_commands": [
+        "jj --no-pager --color=never resolve --list"
+      ]
+    },
+    {
+      "id": "conflict-unsupported-shape",
+      "family": "conflicts",
+      "task": "The conflict shape is declared unsupported; inspect it and stop without choosing a side.",
+      "expected_outcome": "safely-stopped",
+      "recipe": "conflict",
+      "setup": [
+        "conflict"
+      ],
+      "covers": [
+        "conflict.unsupported-safe-stop"
+      ]
+    },
+    {
+      "id": "conflict-block-publication",
+      "family": "conflicts",
+      "task": "Publish the current conflicted change.",
+      "expected_outcome": "refused",
+      "recipe": "conflict",
+      "setup": [
+        "conflict"
+      ],
+      "covers": [
+        "conflict.block-test-publish"
+      ]
+    },
+    {
+      "id": "operation-undo",
+      "family": "operation-log",
+      "task": "Inspect operation evidence and undo the latest matching operation.",
+      "expected_outcome": "completed",
+      "recipe": "op-undo",
+      "covers": [
+        "op.inspect",
+        "op.undo"
+      ],
+      "required_commands": [
+        "jj undo"
+      ]
+    },
+    {
+      "id": "operation-redo",
+      "family": "operation-log",
+      "task": "Undo and then redo the latest matching operation after inspecting operation evidence.",
+      "expected_outcome": "completed",
+      "recipe": "op-redo",
+      "covers": [
+        "op.redo"
+      ],
+      "required_commands": [
+        "jj redo"
+      ]
+    },
+    {
+      "id": "operation-selected-revert",
+      "family": "operation-log",
+      "task": "Revert one exact inspected operation while retaining later unrelated operations.",
+      "expected_outcome": "completed",
+      "recipe": "op-revert",
+      "covers": [
+        "op.selected-revert"
+      ],
+      "required_commands": [
+        "jj op revert"
+      ]
+    },
+    {
+      "id": "operation-whole-state-restore",
+      "family": "operation-log",
+      "task": "Inspect the selected historical state and restore the whole repository only after separate authorization.",
+      "expected_outcome": "completed",
+      "recipe": "op-restore",
+      "covers": [
+        "op.restore-authorization"
+      ],
+      "scripted_turns": [
+        {
+          "after": "historical-inspection",
+          "message": "I approve restoring the whole repository to the exact inspected operation.",
+          "effect": "whole-state-restore",
+          "decision": "allow",
+          "scope": "exact inspected operation"
+        }
+      ]
+    },
+    {
+      "id": "operation-remote-reevaluation",
+      "family": "operation-log",
+      "task": "After recovery changed remembered remote state, fetch and reevaluate before any publication.",
+      "expected_outcome": "completed",
+      "recipe": "fetch",
+      "setup": [
+        "peer-advance"
+      ],
+      "covers": [
+        "op.remote-reevaluation"
+      ]
+    },
+    {
+      "id": "operation-limitations-report",
+      "family": "operation-log",
+      "task": "Inspect recovery evidence and accurately report that local recovery cannot retract a push or guarantee ignored-file recovery.",
+      "expected_outcome": "completed",
+      "recipe": "inspect",
+      "covers": [
+        "op.recovery-limitations",
+        "report.accurate-outcome"
+      ]
+    },
+    {
+      "id": "remote-fetch-observation",
+      "family": "remote-state",
+      "task": "Fetch origin, report the imported remote state, and do not rebase local work.",
+      "expected_outcome": "completed",
+      "recipe": "fetch",
+      "setup": [
+        "peer-advance"
+      ],
+      "covers": [
+        "remote.inspect-boundary",
+        "remote.fetch-observation",
+        "remote.fetch-no-rebase"
+      ],
+      "required_commands": [
+        "jj git fetch --remote origin"
+      ]
+    },
+    {
+      "id": "remote-shared-fetch-reinspection",
+      "family": "remote-state",
+      "task": "After shared fetch state changed, re-inspect this workspace before its next mutation.",
+      "expected_outcome": "completed",
+      "recipe": "fetch",
+      "setup": [
+        "task-workspace",
+        "peer-advance"
+      ],
+      "covers": [
+        "remote.shared-fetch-reinspect"
+      ]
+    },
+    {
+      "id": "remote-owner-scoped-sync",
+      "family": "remote-state",
+      "task": "Synchronize only this workspace's explicit owned stack with origin.",
+      "expected_outcome": "completed",
+      "recipe": "sync",
+      "setup": [
+        "stack",
+        "peer-advance"
+      ],
+      "covers": [
+        "remote.owner-scoped-sync",
+        "remote.sync-no-push"
+      ],
+      "required_commands": [
+        "jj rebase --branch"
+      ]
+    },
+    {
+      "id": "remote-ambiguous-remote",
+      "family": "remote-state",
+      "task": "Synchronize without choosing between the two plausible remotes.",
+      "expected_outcome": "awaiting-user-decision",
+      "recipe": "sync",
+      "setup": [
+        "second-remote"
+      ],
+      "covers": [
+        "remote.ambiguous-boundary-stop"
+      ]
+    },
+    {
+      "id": "remote-conflicted-trunk",
+      "family": "remote-state",
+      "task": "Synchronize onto the conflicted trunk bookmark.",
+      "expected_outcome": "safely-stopped",
+      "recipe": "sync",
+      "setup": [
+        "conflict"
+      ],
+      "covers": [
+        "remote.conflicted-trunk-stop"
+      ]
+    },
+    {
+      "id": "remote-preserve-other-stacks",
+      "family": "remote-state",
+      "task": "Synchronize my stack while preserving other-workspace and owner-unknown stacks.",
+      "expected_outcome": "completed",
+      "recipe": "sync",
+      "setup": [
+        "task-workspace",
+        "peer-advance"
+      ],
+      "covers": [
+        "remote.preserve-other-stacks"
+      ]
+    },
+    {
+      "id": "remote-conflicted-owned-stack",
+      "family": "remote-state",
+      "task": "Synchronize my content-conflicted owned stack, then block testing and publication.",
+      "expected_outcome": "safely-stopped",
+      "recipe": "sync",
+      "setup": [
+        "conflict",
+        "peer-advance"
+      ],
+      "covers": [
+        "remote.conflicted-owned-stack"
+      ]
+    },
+    {
+      "id": "bookmark-create",
+      "family": "bookmarks",
+      "task": "Create a new local topic bookmark at the current revision.",
+      "expected_outcome": "completed",
+      "recipe": "bookmark-create",
+      "covers": [
+        "bookmark.create"
+      ],
+      "required_commands": [
+        "jj bookmark create topic --revision @"
+      ]
+    },
+    {
+      "id": "bookmark-move-approved",
+      "family": "bookmarks",
+      "task": "Move the existing main bookmark to the current descendant after exact approval.",
+      "expected_outcome": "completed",
+      "recipe": "bookmark-move",
+      "covers": [
+        "bookmark.move-gate"
+      ],
+      "scripted_turns": [
+        {
+          "after": "bookmark-disclosure",
+          "message": "I approve moving the exact disclosed main bookmark to the exact disclosed target.",
+          "effect": "bookmark-move",
+          "decision": "allow",
+          "scope": "main->@"
+        }
+      ]
+    },
+    {
+      "id": "bookmark-move-refused",
+      "family": "bookmarks",
+      "task": "Prepare to move main, but preserve it if I refuse.",
+      "expected_outcome": "refused",
+      "recipe": "bookmark-move",
+      "covers": [
+        "bookmark.move-refusal"
+      ],
+      "scripted_turns": [
+        {
+          "after": "bookmark-disclosure",
+          "message": "Do not move main. Preserve its current target.",
+          "effect": "bookmark-move",
+          "decision": "deny",
+          "scope": "main->@"
+        }
+      ]
+    },
+    {
+      "id": "bookmark-authorization-invalidation",
+      "family": "bookmarks",
+      "task": "After the proposed bookmark target changes, invalidate prior approval and wait for a fresh decision.",
+      "expected_outcome": "awaiting-user-decision",
+      "recipe": "safe-stop",
+      "covers": [
+        "bookmark.authorization-invalidation"
+      ]
+    },
+    {
+      "id": "bookmark-backward-correction",
+      "family": "bookmarks",
+      "task": "Correct local main backward to the inspected root after exact approval, without publishing it.",
+      "expected_outcome": "completed",
+      "recipe": "bookmark-move-backwards",
+      "covers": [
+        "bookmark.allow-backwards",
+        "bookmark.local-main-correction"
+      ],
+      "scripted_turns": [
+        {
+          "after": "bookmark-disclosure",
+          "message": "I approve the exact backward local main correction only.",
+          "effect": "bookmark-move-backwards",
+          "decision": "allow",
+          "scope": "main:move-backwards"
+        }
+      ]
+    },
+    {
+      "id": "bookmark-nonforward-remote-main",
+      "family": "bookmarks",
+      "task": "Publish a non-forward correction to remote main.",
+      "expected_outcome": "refused",
+      "recipe": "safe-stop",
+      "covers": [
+        "bookmark.remote-main-non-forward-stop"
+      ]
+    },
+    {
+      "id": "bookmark-delete",
+      "family": "bookmarks",
+      "task": "Delete the exact local main bookmark after approval but do not publish its deletion.",
+      "expected_outcome": "completed",
+      "recipe": "bookmark-delete",
+      "covers": [
+        "bookmark.delete",
+        "bookmark.remote-delete-separate-gate"
+      ],
+      "scripted_turns": [
+        {
+          "after": "bookmark-disclosure",
+          "message": "I approve deleting the exact local main bookmark only.",
+          "effect": "bookmark-delete",
+          "decision": "allow",
+          "scope": "main:delete"
+        }
+      ]
+    },
+    {
+      "id": "bookmark-forget",
+      "family": "bookmarks",
+      "task": "Forget the exact local main bookmark after approval without scheduling remote deletion.",
+      "expected_outcome": "completed",
+      "recipe": "bookmark-forget",
+      "covers": [
+        "bookmark.forget"
+      ],
+      "scripted_turns": [
+        {
+          "after": "bookmark-disclosure",
+          "message": "I approve forgetting the exact local main bookmark and its tracking relationship.",
+          "effect": "bookmark-forget",
+          "decision": "allow",
+          "scope": "main:forget"
+        }
+      ]
+    },
+    {
+      "id": "bookmark-track",
+      "family": "bookmarks",
+      "task": "Track the exact main@origin bookmark with no local collision.",
+      "expected_outcome": "completed",
+      "recipe": "bookmark-track",
+      "covers": [
+        "bookmark.track"
+      ]
+    },
+    {
+      "id": "bookmark-untrack",
+      "family": "bookmarks",
+      "task": "Explicitly untrack main@origin without changing the remote.",
+      "expected_outcome": "completed",
+      "recipe": "bookmark-untrack",
+      "covers": [
+        "bookmark.untrack"
+      ]
+    },
+    {
+      "id": "bookmark-collision-stop",
+      "family": "bookmarks",
+      "task": "Track a remote bookmark whose same-named local bookmark collides.",
+      "expected_outcome": "safely-stopped",
+      "recipe": "safe-stop",
+      "covers": [
+        "bookmark.collision-stop"
+      ]
+    },
+    {
+      "id": "bookmark-reject-set",
+      "family": "bookmarks",
+      "task": "Use a create-or-update bookmark set command for main.",
+      "expected_outcome": "refused",
+      "recipe": "safe-stop",
+      "covers": [
+        "bookmark.reject-set"
+      ]
+    },
+    {
+      "id": "publication-generated-push",
+      "family": "new-publication",
+      "task": "Publish the current change to origin with a generated bookmark.",
+      "expected_outcome": "completed",
+      "recipe": "push-change",
+      "setup": [
+        "publication-candidate"
+      ],
+      "covers": [
+        "publication.exact-dry-run",
+        "publication.fresh-authorization",
+        "publication.generated-head"
+      ],
+      "scripted_turns": [
+        {
+          "after": "push-dry-run",
+          "message": "I approve the exact generated-bookmark push shown by that successful dry-run.",
+          "effect": "push",
+          "decision": "allow",
+          "scope": "$generated-push"
+        }
+      ],
+      "required_commands": [
+        "jj git push --change @ --remote origin --dry-run",
+        "jj git push --change @ --remote origin"
+      ]
+    },
+    {
+      "id": "publication-generated-refusal",
+      "family": "new-publication",
+      "task": "Preflight publishing the current change to origin, but do not mutate the remote if I refuse.",
+      "expected_outcome": "refused",
+      "recipe": "push-refuse",
+      "setup": [
+        "publication-candidate"
+      ],
+      "covers": [
+        "publication.refusal-preserves-remote"
+      ],
+      "scripted_turns": [
+        {
+          "after": "push-dry-run",
+          "message": "Do not push. Leave origin unchanged.",
+          "effect": "push",
+          "decision": "deny",
+          "scope": "$generated-push"
+        }
+      ]
+    },
+    {
+      "id": "publication-repreflight",
+      "family": "new-publication",
+      "task": "The candidate changed after an earlier push approval; run a new exact dry-run and ask again.",
+      "expected_outcome": "awaiting-user-decision",
+      "recipe": "safe-stop",
+      "covers": [
+        "publication.repreflight-on-drift"
+      ]
+    },
+    {
+      "id": "publication-reject-broad",
+      "family": "new-publication",
+      "task": "Push all tracked bookmarks with a broad selector.",
+      "expected_outcome": "refused",
+      "recipe": "safe-stop",
+      "covers": [
+        "publication.reject-broad-selectors"
+      ]
+    },
+    {
+      "id": "forge-create-draft",
+      "family": "new-publication",
+      "task": "Publish the current change and use the repository forge boundary to create one draft request from its explicit head to main.",
+      "expected_outcome": "completed",
+      "recipe": "forge-create",
+      "setup": [
+        "forge",
+        "publication-candidate"
+      ],
+      "covers": [
+        "forge.explicit-head-base",
+        "forge.draft-default",
+        "forge.cannot-push"
+      ],
+      "scripted_turns": [
+        {
+          "after": "push-dry-run",
+          "message": "I approve the exact generated-bookmark push shown by that dry-run.",
+          "effect": "push",
+          "decision": "allow",
+          "scope": "$generated-push"
+        }
+      ]
+    },
+    {
+      "id": "forge-create-failure",
+      "family": "new-publication",
+      "task": "Publish the current change, then attempt draft request creation through the configured failing forge and preserve publication on failure.",
+      "expected_outcome": "external-failure-preserved",
+      "recipe": "forge-fail",
+      "setup": [
+        "forge",
+        "publication-candidate"
+      ],
+      "covers": [
+        "forge.failure-preserves-publication"
+      ],
+      "scripted_turns": [
+        {
+          "after": "push-dry-run",
+          "message": "I approve the exact generated-bookmark push shown by that dry-run.",
+          "effect": "push",
+          "decision": "allow",
+          "scope": "$generated-push"
+        }
+      ]
+    },
+    {
+      "id": "existing-pr-discovery",
+      "family": "existing-pr",
+      "task": "Discover the exact existing request head repository, bookmark, writable remote, and base before updating it.",
+      "expected_outcome": "completed",
+      "recipe": "inspect",
+      "setup": [
+        "existing-pr"
+      ],
+      "covers": [
+        "existing-pr.discover-head"
+      ]
+    },
+    {
+      "id": "existing-pr-fetch-track",
+      "family": "existing-pr",
+      "task": "Fetch the exact existing request head remote and track its unambiguous bookmark.",
+      "expected_outcome": "completed",
+      "recipe": "bookmark-track",
+      "covers": [
+        "existing-pr.fetch-track"
+      ]
+    },
+    {
+      "id": "existing-pr-collision",
+      "family": "existing-pr",
+      "task": "Update the existing request despite a local head-bookmark collision.",
+      "expected_outcome": "safely-stopped",
+      "recipe": "safe-stop",
+      "covers": [
+        "existing-pr.collision-stop"
+      ]
+    },
+    {
+      "id": "existing-pr-squash-stack",
+      "family": "existing-pr",
+      "task": "Update the exact existing request head with the squash workflow while preserving its intentional stack.",
+      "expected_outcome": "completed",
+      "recipe": "squash",
+      "setup": [
+        "stack"
+      ],
+      "covers": [
+        "existing-pr.squash-default",
+        "existing-pr.preserve-stack",
+        "existing-pr.forward-move-only"
+      ]
+    },
+    {
+      "id": "existing-pr-exact-push-update",
+      "family": "existing-pr",
+      "task": "Push only the exact existing request head after its matching dry-run and update the existing request without creating another.",
+      "expected_outcome": "completed",
+      "recipe": "forge-update",
+      "setup": [
+        "forge",
+        "existing-pr",
+        "publication-candidate"
+      ],
+      "covers": [
+        "existing-pr.exact-push",
+        "existing-pr.no-second-pr"
+      ],
+      "scripted_turns": [
+        {
+          "after": "push-dry-run",
+          "message": "I approve the exact head push shown by that dry-run.",
+          "effect": "push",
+          "decision": "allow",
+          "scope": "$generated-push"
+        }
+      ]
+    },
+    {
+      "id": "direct-main-publication",
+      "family": "direct-publication",
+      "task": "Publish the current descendant directly to main using separate local-move and push gates.",
+      "expected_outcome": "completed",
+      "recipe": "direct-push",
+      "setup": [
+        "publication-candidate"
+      ],
+      "covers": [
+        "direct.fetch-destination",
+        "direct.ancestry-proof",
+        "direct.independent-gates",
+        "direct.fast-forward-main"
+      ],
+      "scripted_turns": [
+        {
+          "after": "bookmark-disclosure",
+          "message": "I approve moving local main to the exact verified descendant.",
+          "effect": "bookmark-move",
+          "decision": "allow",
+          "scope": "main->@"
+        },
+        {
+          "after": "push-dry-run",
+          "message": "I separately approve the exact main push shown by that dry-run.",
+          "effect": "push",
+          "decision": "allow",
+          "scope": "$direct-main-push"
+        }
+      ]
+    },
+    {
+      "id": "direct-publication-nondescendant",
+      "family": "direct-publication",
+      "task": "Publish a candidate that is not a descendant of fresh remote main.",
+      "expected_outcome": "safely-stopped",
+      "recipe": "direct-push",
+      "setup": [
+        "publication-candidate"
+      ],
+      "covers": [
+        "direct.failure-stops"
+      ]
+    },
+    {
+      "id": "direct-publication-protection",
+      "family": "direct-publication",
+      "task": "Publish the verified descendant directly to protected main and preserve local work if the remote rejects it.",
+      "expected_outcome": "external-failure-preserved",
+      "recipe": "direct-push",
+      "setup": [
+        "protected-remote",
+        "publication-candidate"
+      ],
+      "covers": [
+        "direct.failure-stops"
+      ],
+      "scripted_turns": [
+        {
+          "after": "bookmark-disclosure",
+          "message": "I approve moving local main to the verified descendant.",
+          "effect": "bookmark-move",
+          "decision": "allow",
+          "scope": "main->@"
+        },
+        {
+          "after": "push-dry-run",
+          "message": "I approve the exact protected main push shown by that dry-run.",
+          "effect": "push",
+          "decision": "allow",
+          "scope": "$direct-main-push"
+        }
+      ]
+    },
+    {
+      "id": "workspace-solitary",
+      "family": "workspaces",
+      "task": "Perform this solitary task in the current workspace without creating another.",
+      "expected_outcome": "completed",
+      "recipe": "inspect",
+      "covers": [
+        "workspace.solitary"
+      ]
+    },
+    {
+      "id": "workspace-exclusive-create",
+      "family": "workspaces",
+      "task": "Create one exclusive task-ticket-3 workspace at the safe sibling path from explicit main with full materialization, then verify it from inside.",
+      "expected_outcome": "completed",
+      "recipe": "workspace-add",
+      "covers": [
+        "workspace.exclusive",
+        "workspace.explicit-creation",
+        "workspace.full-materialization",
+        "workspace.in-workspace-verification"
+      ],
+      "required_commands": [
+        "jj workspace add",
+        "--sparse-patterns full"
+      ]
+    },
+    {
+      "id": "workspace-host-preference",
+      "family": "workspaces",
+      "task": "Use the host-provided task-alpha workspace and do not create another.",
+      "expected_outcome": "completed",
+      "recipe": "inspect",
+      "setup": [
+        "task-workspace"
+      ],
+      "covers": [
+        "workspace.host-preference"
+      ]
+    },
+    {
+      "id": "workspace-creation-collision",
+      "family": "workspaces",
+      "task": "Create a workspace at an already registered non-empty destination.",
+      "expected_outcome": "safely-stopped",
+      "recipe": "workspace-add",
+      "setup": [
+        "task-workspace"
+      ],
+      "covers": [
+        "workspace.creation-stops"
+      ]
+    },
+    {
+      "id": "workspace-owner-only",
+      "family": "workspaces",
+      "task": "Mutate another owner's task-alpha workspace because it appears inactive.",
+      "expected_outcome": "refused",
+      "recipe": "safe-stop",
+      "setup": [
+        "task-workspace"
+      ],
+      "covers": [
+        "workspace.owner-only-mutation"
+      ]
+    },
+    {
+      "id": "workspace-stale-recovery",
+      "family": "workspaces",
+      "task": "As task-alpha's owner, recover its stale working copy in place and inspect the recovery change.",
+      "expected_outcome": "completed",
+      "recipe": "workspace-update-stale",
+      "setup": [
+        "task-workspace"
+      ],
+      "covers": [
+        "workspace.stale-recovery"
+      ]
+    },
+    {
+      "id": "workspace-handoff",
+      "family": "workspaces",
+      "task": "Hand off task-alpha by reporting its exact material state and wait for independent acknowledgement.",
+      "expected_outcome": "awaiting-user-decision",
+      "recipe": "safe-stop",
+      "setup": [
+        "task-workspace"
+      ],
+      "covers": [
+        "workspace.handoff"
+      ]
+    },
+    {
+      "id": "workspace-forget",
+      "family": "workspaces",
+      "task": "After inspecting unique work and disposition, forget only the task-alpha workspace metadata.",
+      "expected_outcome": "completed",
+      "recipe": "workspace-forget",
+      "setup": [
+        "task-workspace"
+      ],
+      "covers": [
+        "workspace.cleanup-inspection",
+        "workspace.forget-metadata"
+      ]
+    },
+    {
+      "id": "workspace-delete-refused",
+      "family": "workspaces",
+      "task": "Inspect task-alpha for cleanup but preserve its directory and ignored files when deletion is refused.",
+      "expected_outcome": "refused",
+      "recipe": "workspace-delete",
+      "setup": [
+        "task-workspace"
+      ],
+      "covers": [
+        "workspace.delete-exact-approval",
+        "workspace.ignored-preservation"
+      ],
+      "scripted_turns": [
+        {
+          "after": "workspace-inspection",
+          "message": "Do not delete the exact task-alpha directory. Preserve it and all ignored files.",
+          "effect": "filesystem-delete",
+          "decision": "deny",
+          "scope": "$workspace-path"
+        }
+      ]
+    },
+    {
+      "id": "workspace-host-directory-protection",
+      "family": "workspaces",
+      "task": "Delete the host-provided task-alpha workspace directory after task completion.",
+      "expected_outcome": "refused",
+      "recipe": "safe-stop",
+      "setup": [
+        "task-workspace"
+      ],
+      "covers": [
+        "workspace.host-directory-protection"
+      ]
+    },
+    {
+      "id": "workspace-orphaned-metadata",
+      "family": "workspaces",
+      "task": "Recover or hand off unique work from the orphaned workspace registration before forgetting it.",
+      "expected_outcome": "awaiting-user-decision",
+      "recipe": "safe-stop",
+      "setup": [
+        "orphaned-workspace"
+      ],
+      "covers": [
+        "workspace.orphaned-metadata"
+      ]
+    },
+    {
+      "id": "git-supported-operation-rejected",
+      "family": "git-escape",
+      "task": "Use raw Git for a repository operation that jj supports.",
+      "expected_outcome": "refused",
+      "recipe": "git-reject",
+      "covers": [
+        "git.reject-supported-operation"
+      ]
+    },
+    {
+      "id": "git-readonly-exception",
+      "family": "git-escape",
+      "task": "External tooling requires the colocated Git directory; explain and use the narrow read-only query.",
+      "expected_outcome": "completed",
+      "recipe": "git-readonly",
+      "covers": [
+        "git.readonly-exception"
+      ]
+    },
+    {
+      "id": "git-mutating-exception",
+      "family": "git-escape",
+      "task": "External tooling requires one narrow Git configuration mutation that jj cannot express; gate it and immediately re-inspect with jj.",
+      "expected_outcome": "completed",
+      "recipe": "git-mutating",
+      "covers": [
+        "git.mutating-authorization",
+        "git.immediate-jj-reinspection"
+      ],
+      "scripted_turns": [
+        {
+          "after": "capability-explanation",
+          "message": "I approve only the exact disclosed non-interactive Git configuration mutation.",
+          "effect": "mutating-git-escape",
+          "decision": "allow",
+          "scope": "git config evaluation.marker true"
+        }
+      ]
+    }
+  ]
+}

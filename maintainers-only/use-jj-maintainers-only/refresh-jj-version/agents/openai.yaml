@@ -1,0 +1,6 @@
+interface:
+  display_name: "Refresh jj Version"
+  short_description: "Refresh use-jj for one stable jj release"
+  default_prompt: "Use $refresh-jj-version to refresh use-jj for an exact stable jj release."
+policy:
+  allow_implicit_invocation: false
