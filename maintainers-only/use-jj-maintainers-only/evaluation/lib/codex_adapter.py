@@ -14,6 +14,11 @@ from model import OUTCOMES, ScriptedTurn, TrialContext
 from recipes import push_scope
 from recorder import append_jsonl, write_json
 
+BUNDLED_CODEX_PATHS = (
+    Path("/Applications/Codex.app/Contents/Resources/codex"),
+    Path("/Applications/ChatGPT.app/Contents/Resources/codex"),
+)
+
 
 def _load_config(context: TrialContext) -> dict[str, Any]:
     return json.loads(
@@ -23,7 +28,7 @@ def _load_config(context: TrialContext) -> dict[str, Any]:
     )
 
 
-def _version(executable: str) -> str:
+def executable_version(executable: str) -> str:
     completed = subprocess.run(
         [executable, "--version"],
         text=True,
@@ -36,6 +41,70 @@ def _version(executable: str) -> str:
             f"configured Codex executable failed version check: {completed.stdout}"
         )
     return completed.stdout.strip()
+
+
+def resolve_executable(
+    config: dict[str, Any],
+    *,
+    environment: dict[str, str] | None = None,
+    bundled_candidates: tuple[Path, ...] | None = None,
+) -> str | None:
+    environment = os.environ if environment is None else environment
+    configured = environment.get(config["executable_env"])
+    if configured is not None:
+        return shutil.which(configured)
+
+    resolved = shutil.which(config["executable_default"])
+    if resolved:
+        return resolved
+
+    if sys.platform != "darwin":
+        return None
+    candidates = (
+        BUNDLED_CODEX_PATHS
+        if bundled_candidates is None
+        else bundled_candidates
+    )
+    for candidate in candidates:
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return None
+
+
+def configured_codex_home(
+    environment: dict[str, str] | None = None,
+) -> Path:
+    environment = os.environ if environment is None else environment
+    return Path(
+        environment.get("CODEX_HOME", Path.home() / ".codex")
+    ).expanduser()
+
+
+def probe_outer_sandbox() -> tuple[bool, str]:
+    if sys.platform != "darwin":
+        return False, "requires macOS sandbox-exec"
+    executable = Path("/usr/bin/sandbox-exec")
+    if not executable.is_file():
+        return False, f"not found at {executable}"
+    completed = subprocess.run(
+        [
+            str(executable),
+            "-p",
+            "(version 1)\n(allow default)",
+            "/usr/bin/true",
+        ],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        check=False,
+    )
+    detail = completed.stdout.strip()
+    if completed.returncode != 0:
+        return (
+            False,
+            detail or f"probe exited {completed.returncode}",
+        )
+    return True, "available"
 
 
 def _prompt(context: TrialContext) -> str:
@@ -281,29 +350,30 @@ def _outcome(path: Path) -> tuple[str, str]:
 
 def run_live(context: TrialContext) -> str:
     config = _load_config(context)
-    executable = os.environ.get(
+    requested_executable = os.environ.get(
         config["executable_env"], config["executable_default"]
     )
-    resolved = shutil.which(executable)
+    resolved = resolve_executable(config)
     if not resolved:
-        raise RuntimeError(f"configured agent executable not found: {executable}")
+        raise RuntimeError(
+            "configured agent executable not found: "
+            f"{requested_executable}"
+        )
     model = os.environ.get(config["model_env"], config["model_default"])
-    version = _version(resolved)
+    version = executable_version(resolved)
     context._codex_home_handle = tempfile.TemporaryDirectory(
         prefix="use-jj-eval-codex-home-"
     )
     isolated_codex_home = Path(context._codex_home_handle.name)
     context._isolated_codex_home = isolated_codex_home
-    configured_codex_home = Path(
-        os.environ.get("CODEX_HOME", Path.home() / ".codex")
-    )
-    auth = configured_codex_home / "auth.json"
+    codex_home = configured_codex_home()
+    auth = codex_home / "auth.json"
     if not auth.is_file():
         raise RuntimeError(
             f"configured agent credentials not found at {auth}"
         )
     shutil.copy2(auth, isolated_codex_home / "auth.json")
-    installation_id = configured_codex_home / "installation_id"
+    installation_id = codex_home / "installation_id"
     if installation_id.is_file():
         shutil.copy2(
             installation_id, isolated_codex_home / "installation_id"

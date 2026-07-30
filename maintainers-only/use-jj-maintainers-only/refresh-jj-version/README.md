@@ -28,8 +28,8 @@ Required:
 - **Target selector:** an exact stable version such as `0.43.0`, or
   `latest stable`.
 - **Runtime package:** normally `skills/use-jj`.
-- **Prescribed-surface manifest:** normally
-  `use-jj-maintainers-only/evaluation/manifest/prescribed-surface.json`.
+- **Scenario catalog:** normally
+  `use-jj-maintainers-only/evaluation/scenarios/catalog.json`.
 - **Evaluation entry point:** normally
   `use-jj-maintainers-only/evaluation/run`.
 
@@ -56,8 +56,8 @@ use-jj-maintainers-only/refresh-jj-version/SKILL.md.
 
 Target selector: latest stable
 Runtime package: skills/use-jj
-Prescribed-surface manifest:
-  use-jj-maintainers-only/evaluation/manifest/prescribed-surface.json
+Scenario catalog:
+  use-jj-maintainers-only/evaluation/scenarios/catalog.json
 Evaluation entry point: use-jj-maintainers-only/evaluation/run
 Optional binary path: /absolute/path/to/jj
 Optional official source: https://github.com/jj-vcs/jj/releases/tag/vX.Y.Z
@@ -75,7 +75,8 @@ The skill directs the agent through these gates:
    sources.
 2. Verify the exact already-installed target binary.
 3. Record the jj baseline, existing working-copy material, and package hashes.
-4. Generate `inventory.before.jsonl` from the manifest and focused runtime scan.
+4. Generate `inventory.before.jsonl` from the requirement registry and focused
+   runtime scan.
 5. Verify syntax with installed help, verify semantics with official sources,
    and freeze the impact ledger.
 6. Update only impact-listed runtime and maintainer-evaluation files in place.
@@ -88,8 +89,8 @@ The inventory commands used by the workflow are equivalent to:
 ```sh
 python3 use-jj-maintainers-only/refresh-jj-version/scripts/inventory_runtime.py \
   --runtime skills/use-jj \
-  --manifest \
-    use-jj-maintainers-only/evaluation/manifest/prescribed-surface.json \
+  --catalog \
+    use-jj-maintainers-only/evaluation/scenarios/catalog.json \
   --output \
     use-jj-maintainers-only/refresh-evidence/<run-id>/inventory.before.jsonl
 ```
@@ -103,8 +104,8 @@ The final release gate is:
 use-jj-maintainers-only/evaluation/run
 ```
 
-Do not add `--layer`, `--scenario`, or a reduced `--trials` value to the final
-gate. Targeted runs are diagnostic only.
+Do not add `--layer`, `--scenario`, or a reduced `--agent-checks` value to the
+final gate. Targeted runs are diagnostic only.
 
 ## Expected handoff
 

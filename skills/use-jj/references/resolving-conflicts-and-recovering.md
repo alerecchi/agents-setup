@@ -8,9 +8,9 @@ recovery, or unexpected repository mutations.
 Inspect the conflicted change, parents, complete diff, and conflict shape:
 
 ```sh
-jj --no-pager --color=never log -r '<conflicted-change> | parents(<conflicted-change>)'
-jj --no-pager --color=never resolve --list -r <conflicted-change>
-jj --no-pager --color=never diff --git -r <conflicted-change>
+jj log --no-pager --color=never -r '<conflicted-change> | parents(<conflicted-change>)'
+jj resolve --no-pager --color=never --list -r <conflicted-change>
+jj diff --no-pager --color=never --git -r <conflicted-change>
 ```
 
 For a clear textual conflict, default to:
@@ -18,8 +18,8 @@ For a clear textual conflict, default to:
 ```sh
 jj new <conflicted-change>
 # edit only the conflict files without opening an editor through jj
-jj --no-pager status
-jj --no-pager --color=never diff --git -r @
+jj status --no-pager
+jj diff --no-pager --color=never --git -r @
 jj squash \
   --from @ \
   --into <conflicted-change> \
@@ -31,6 +31,10 @@ Verify that `jj resolve --list -r <conflicted-change>` is empty, conflict
 markers are gone, and unrelated content remains unchanged. Use the edit
 workflow only on explicit opt-in.
 
+When several changes in one dependent stack are conflicted, resolve the oldest
+conflicted ancestor first, then re-inspect its descendants before continuing;
+rewriting the ancestor may change or eliminate their conflicts.
+
 Do not invoke a merge-tool UI or mechanically choose “ours” or “theirs.” Stop
 on unsupported directory/file/symlink conflict shapes or when the intended
 semantic resolution is unclear. Unresolved or unsupported conflicts in the
@@ -38,12 +42,19 @@ affected stack block testing and publication.
 
 ## Handle divergent changes deliberately
 
+Divergence can result from concurrent or cross-workspace mutation, or when a
+hidden version becomes visible through a descendant, fetch, edit, or bookmark.
+
 When multiple visible commits share a change ID, inspect every version and
 refer to it by commit ID or displayed offset such as `<change-id>/0`:
 
 ```sh
-jj --no-pager --color=never log -r '<change-id>'
-jj --no-pager --color=never diff --git -r <commit-id-or-change-offset>
+jj log --no-pager --color=never -r '<change-id>'
+jj diff --no-pager --color=never --git -r <commit-id-or-change-offset>
+jj evolog --no-pager --color=never \
+  -r <commit-id-or-change-offset> \
+  --limit <bounded-count> \
+  --patch
 ```
 
 Select only after the intended content outcome is clear:
@@ -65,11 +76,15 @@ Inspect a bounded operation log, the chosen operation, and historical state
 before mutation:
 
 ```sh
-jj --no-pager --color=never op log --limit <bounded-count>
-jj --no-pager --color=never op show <operation-id>
-jj --no-pager --at-operation <operation-id> status
-jj --no-pager --color=never --at-operation <operation-id> \
-  log -r '<bounded-set>'
+jj op log --no-pager --color=never --limit <bounded-count>
+jj op show --no-pager --color=never <operation-id>
+jj op diff --no-pager --color=never \
+  --operation <operation-id> \
+  --patch
+jj status --no-pager --at-operation <operation-id>
+jj log --no-pager --color=never \
+  --at-operation <operation-id> \
+  -r '<bounded-set>'
 ```
 
 Choose the narrowest matching recovery:

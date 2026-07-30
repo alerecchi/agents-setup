@@ -25,7 +25,7 @@ Obtain these inputs before repository inspection:
 
 - an exact stable version such as `0.44.0`, or `latest stable`;
 - the distributable `use-jj` package path;
-- the prescribed-surface manifest path;
+- the scenario catalog path;
 - the complete maintainer evaluation entry point;
 - optionally, an explicit installed `jj` path;
 - optionally, one official release or changelog URL that constrains resolution.
@@ -89,20 +89,21 @@ diagnosis, then run the entire gate after the last edit.
 
 ### 1. Build and reconcile the inventory
 
-Treat the prescribed-surface manifest as the primary inventory of workflows,
-canonical commands, individual options, authorization and refusal branches,
-and failure or recovery paths.
+Treat the scenario catalog's requirement registry as the stable inventory of
+workflows, canonical commands, individual options, authorization and refusal
+branches, and failure or recovery paths. Treat the focused runtime scan as the
+inventory of current prose and command blocks.
 
 Run:
 
 ```sh
 python3 <refresh-skill>/scripts/inventory_runtime.py \
   --runtime <use-jj-package> \
-  --manifest <prescribed-surface-manifest> \
+  --catalog <scenario-catalog> \
   --output <evidence-run>/inventory.before.jsonl
 ```
 
-The helper emits manifest entries first and then content-addressed focused
+The helper emits requirement entries first and then content-addressed focused
 runtime blocks. Review every focused block. Classify each relevant item as
 `command`, `option`, `behavioral-claim`, or `version-declaration`; classify
 irrelevant candidates as `not-version-sensitive` with a reason. Give every
@@ -111,16 +112,16 @@ appear in one block.
 
 Reconcile in both directions:
 
-- map every manifest entry to current runtime text and flag missing or stale
-  anchors;
-- map every focused result to one or more manifest entries, or explain why it
+- map every requirement to one or more evaluation scenarios;
+- map every focused result to one or more requirements, or explain why it
   is not version-sensitive;
-- add inventory rows for relevant focused results absent from the manifest;
-- identify manifest gaps without expanding into review of unrelated, unflagged
+- add requirements and scenarios for relevant focused results absent from the
+  registry;
+- identify registry gaps without expanding into review of unrelated, unflagged
   prose.
 
-Do not proceed with an unclassified focused result, a stale source pointer, or a
-missing prescribed-surface entry.
+Do not proceed with an unclassified focused result, an uncovered requirement,
+or a missing requirement entry.
 
 ### 2. Establish authority for every sensitive item
 
@@ -143,10 +144,10 @@ establish semantics. Stop on every `unresolved` item.
 Before editing, freeze one row per inventory item that records:
 
 - disposition and concise rationale;
-- exact runtime paths and anchors;
-- prescribed-surface identifiers;
+- exact runtime paths and focused-block identifiers;
+- requirement identifiers;
 - scenario identifiers;
-- required manifest, audit, oracle, fixture, adapter, or scenario changes.
+- required catalog, oracle, fixture, adapter, or scenario changes.
 
 Explain why unchanged items require no edit. Map every changed or removed item
 to all affected runtime guidance and maintainer-only assets. If later work
@@ -165,7 +166,7 @@ obsolete guidance. Do not retain compatibility branches or copy help output,
 release history, version ranges, maintainer vocabulary, source research, or
 evaluation concepts into the runtime package.
 
-Update affected maintainer-only manifests, audits, fixtures, policies, or
+Update affected maintainer-only catalogs, fixtures, policies, or
 scenarios in place. Never add a runtime link to this workflow, the evaluation
 suite, evidence, fixtures, prompts, outcomes, or verdicts.
 
@@ -180,8 +181,7 @@ The final gate must include:
 
 1. portable package shape, metadata, instruction-budget, flat-reference, and
    one-way boundary checks;
-2. inventory completeness, prescribed-surface coverage, and source-pointer
-   checks;
+2. requirement-registry completeness and scenario-coverage checks;
 3. exact installed-binary checks for all affected command forms and options;
 4. every deterministic scenario;
 5. every live-agent scenario for all three fresh independent trials.

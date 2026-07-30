@@ -8,11 +8,12 @@ import unittest
 from pathlib import Path
 
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
+MAINTAINERS_ROOT = REPOSITORY_ROOT / "maintainers-only"
 RUNTIME_ROOT = REPOSITORY_ROOT / "skills" / "use-jj"
-EVALUATION_ROOT = REPOSITORY_ROOT / "use-jj-maintainers-only" / "evaluation"
+EVALUATION_ROOT = MAINTAINERS_ROOT / "use-jj-maintainers-only" / "evaluation"
 REFRESH_ROOT = (
-    REPOSITORY_ROOT / "use-jj-maintainers-only" / "refresh-jj-version"
+    MAINTAINERS_ROOT / "use-jj-maintainers-only" / "refresh-jj-version"
 )
 
 
@@ -60,7 +61,7 @@ class RefreshWorkflowStructureTests(unittest.TestCase):
             "$refresh-jj-version",
             "Target selector:",
             "Runtime package:",
-            "Prescribed-surface manifest:",
+            "Scenario catalog:",
             "Evaluation entry point:",
             "Optional binary path:",
             "Optional official source:",
@@ -77,11 +78,7 @@ class RefreshWorkflowStructureTests(unittest.TestCase):
         self.assertIn("no push, tag, release, publication", readme)
         self.assertIn(
             "/refresh-evidence/",
-            (
-                REPOSITORY_ROOT
-                / "use-jj-maintainers-only"
-                / ".gitignore"
-            ).read_text(encoding="utf-8"),
+            (REPOSITORY_ROOT / ".gitignore").read_text(encoding="utf-8"),
         )
 
     def test_runtime_has_no_maintainer_or_evaluation_pointer(self) -> None:
@@ -109,11 +106,11 @@ class InventoryTests(unittest.TestCase):
                 str(REFRESH_ROOT / "scripts" / "inventory_runtime.py"),
                 "--runtime",
                 str(RUNTIME_ROOT),
-                "--manifest",
+                "--catalog",
                 str(
                     EVALUATION_ROOT
-                    / "manifest"
-                    / "prescribed-surface.json"
+                    / "scenarios"
+                    / "catalog.json"
                 ),
                 "--output",
                 str(output),
@@ -125,12 +122,12 @@ class InventoryTests(unittest.TestCase):
             check=False,
         )
 
-    def test_inventory_emits_primary_manifest_before_focused_scan(self) -> None:
-        manifest = json.loads(
+    def test_inventory_emits_requirements_before_focused_scan(self) -> None:
+        catalog = json.loads(
             (
                 EVALUATION_ROOT
-                / "manifest"
-                / "prescribed-surface.json"
+                / "scenarios"
+                / "catalog.json"
             ).read_text(encoding="utf-8")
         )
         with tempfile.TemporaryDirectory() as temporary:
@@ -142,15 +139,27 @@ class InventoryTests(unittest.TestCase):
                 for line in output.read_text(encoding="utf-8").splitlines()
             ]
 
-        primary_count = len(manifest["entries"])
+        primary_count = len(catalog["requirements"])
         primary = records[:primary_count]
         focused = records[primary_count:]
         self.assertEqual(
-            [entry["id"] for entry in manifest["entries"]],
+            [entry["id"] for entry in catalog["requirements"]],
             [entry["id"] for entry in primary],
         )
         self.assertTrue(
-            all(item["record_type"] == "prescribed-surface" for item in primary)
+            all(item["record_type"] == "requirement" for item in primary)
+        )
+        self.assertTrue(
+            all(
+                set(item)
+                == {
+                    "record_type",
+                    "id",
+                    "kind",
+                    "description",
+                }
+                for item in primary
+            )
         )
         self.assertTrue(focused)
         self.assertTrue(

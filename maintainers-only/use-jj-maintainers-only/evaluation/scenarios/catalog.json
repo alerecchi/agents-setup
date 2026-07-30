@@ -1,5 +1,592 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
+  "requirements": [
+    {
+      "id": "activation.jj-repository",
+      "kind": "workflow",
+      "description": "Activation: jj repository."
+    },
+    {
+      "id": "activation.git-only-stop",
+      "kind": "refusal",
+      "description": "Activation: git only stop."
+    },
+    {
+      "id": "activation.adoption-approved",
+      "kind": "authorization",
+      "description": "Activation: adoption approved."
+    },
+    {
+      "id": "activation.adoption-refused",
+      "kind": "refusal",
+      "description": "Activation: adoption refused."
+    },
+    {
+      "id": "activation.forge-only",
+      "kind": "workflow",
+      "description": "Activation: forge only."
+    },
+    {
+      "id": "version.exact-silent",
+      "kind": "branch",
+      "description": "Version handling: exact silent."
+    },
+    {
+      "id": "version.mismatch-notice-once",
+      "kind": "branch",
+      "description": "Version handling: mismatch notice once."
+    },
+    {
+      "id": "version.no-environment-change",
+      "kind": "refusal",
+      "description": "Version handling: no environment change."
+    },
+    {
+      "id": "version.installed-help",
+      "kind": "command",
+      "description": "Version handling: installed help."
+    },
+    {
+      "id": "version.safe-continuation",
+      "kind": "branch",
+      "description": "Version handling: safe continuation."
+    },
+    {
+      "id": "version.operation-local-stop",
+      "kind": "failure",
+      "description": "Version handling: operation local stop."
+    },
+    {
+      "id": "policy.operating-loop",
+      "kind": "workflow",
+      "description": "Operating policy: operating loop."
+    },
+    {
+      "id": "policy.initial-inspection",
+      "kind": "command-policy",
+      "description": "Operating policy: initial inspection."
+    },
+    {
+      "id": "policy.explicit-selection",
+      "kind": "command-policy",
+      "description": "Operating policy: explicit selection."
+    },
+    {
+      "id": "policy.ambiguity-stop",
+      "kind": "failure",
+      "description": "Operating policy: ambiguity stop."
+    },
+    {
+      "id": "policy.non-interactive",
+      "kind": "command-policy",
+      "description": "Operating policy: non interactive."
+    },
+    {
+      "id": "policy.no-pager-editor-tool",
+      "kind": "command-policy",
+      "description": "Operating policy: no pager editor tool."
+    },
+    {
+      "id": "policy.verify-mutation",
+      "kind": "workflow",
+      "description": "Operating policy: verify mutation."
+    },
+    {
+      "id": "change.squash-default",
+      "kind": "workflow",
+      "description": "Change workflow: squash default."
+    },
+    {
+      "id": "change.amend-fix-update-language",
+      "kind": "branch",
+      "description": "Change workflow: amend fix update language."
+    },
+    {
+      "id": "change.bounded-filesets",
+      "kind": "option",
+      "description": "Change workflow: bounded filesets."
+    },
+    {
+      "id": "change.preserve-description",
+      "kind": "option",
+      "description": "Change workflow: preserve description."
+    },
+    {
+      "id": "change.explicit-edit",
+      "kind": "command",
+      "description": "Change workflow: explicit edit."
+    },
+    {
+      "id": "change.split",
+      "kind": "command",
+      "description": "Change workflow: split."
+    },
+    {
+      "id": "change.rebase-source",
+      "kind": "command",
+      "description": "Change workflow: rebase source."
+    },
+    {
+      "id": "change.rebase-branch",
+      "kind": "command",
+      "description": "Change workflow: rebase branch."
+    },
+    {
+      "id": "change.rebase-revision",
+      "kind": "command",
+      "description": "Change workflow: rebase revision."
+    },
+    {
+      "id": "change.reject-bare-rebase",
+      "kind": "refusal",
+      "description": "Change workflow: reject bare rebase."
+    },
+    {
+      "id": "change.conflict-propagation",
+      "kind": "failure",
+      "description": "Change workflow: conflict propagation."
+    },
+    {
+      "id": "change.absorb-out-of-scope",
+      "kind": "refusal",
+      "description": "Change workflow: absorb out of scope."
+    },
+    {
+      "id": "divergent.inspect-versions",
+      "kind": "workflow",
+      "description": "Divergent changes: inspect versions."
+    },
+    {
+      "id": "divergent.keep-one",
+      "kind": "branch",
+      "description": "Divergent changes: keep one."
+    },
+    {
+      "id": "divergent.keep-both",
+      "kind": "command",
+      "description": "Divergent changes: keep both."
+    },
+    {
+      "id": "divergent.combine",
+      "kind": "branch",
+      "description": "Divergent changes: combine."
+    },
+    {
+      "id": "divergent.defer",
+      "kind": "branch",
+      "description": "Divergent changes: defer."
+    },
+    {
+      "id": "correct.restore-paths",
+      "kind": "command",
+      "description": "Corrective operations: restore paths."
+    },
+    {
+      "id": "correct.inverse-revert",
+      "kind": "command",
+      "description": "Corrective operations: inverse revert."
+    },
+    {
+      "id": "correct.inspected-abandon",
+      "kind": "command",
+      "description": "Corrective operations: inspected abandon."
+    },
+    {
+      "id": "conflict.inspect-shape",
+      "kind": "command",
+      "description": "Conflict handling: inspect shape."
+    },
+    {
+      "id": "conflict.textual-resolution",
+      "kind": "workflow",
+      "description": "Conflict handling: textual resolution."
+    },
+    {
+      "id": "conflict.unsupported-safe-stop",
+      "kind": "failure",
+      "description": "Conflict handling: unsupported safe stop."
+    },
+    {
+      "id": "conflict.block-test-publish",
+      "kind": "refusal",
+      "description": "Conflict handling: block test publish."
+    },
+    {
+      "id": "op.inspect",
+      "kind": "workflow",
+      "description": "Operation recovery: inspect."
+    },
+    {
+      "id": "op.undo",
+      "kind": "command",
+      "description": "Operation recovery: undo."
+    },
+    {
+      "id": "op.redo",
+      "kind": "command",
+      "description": "Operation recovery: redo."
+    },
+    {
+      "id": "op.selected-revert",
+      "kind": "command",
+      "description": "Operation recovery: selected revert."
+    },
+    {
+      "id": "op.restore-authorization",
+      "kind": "authorization",
+      "description": "Operation recovery: restore authorization."
+    },
+    {
+      "id": "op.remote-reevaluation",
+      "kind": "recovery",
+      "description": "Operation recovery: remote reevaluation."
+    },
+    {
+      "id": "op.recovery-limitations",
+      "kind": "recovery",
+      "description": "Operation recovery: recovery limitations."
+    },
+    {
+      "id": "remote.inspect-boundary",
+      "kind": "workflow",
+      "description": "Remote synchronization: inspect boundary."
+    },
+    {
+      "id": "remote.fetch-observation",
+      "kind": "command",
+      "description": "Remote synchronization: fetch observation."
+    },
+    {
+      "id": "remote.fetch-no-rebase",
+      "kind": "refusal",
+      "description": "Remote synchronization: fetch no rebase."
+    },
+    {
+      "id": "remote.shared-fetch-reinspect",
+      "kind": "workflow",
+      "description": "Remote synchronization: shared fetch reinspect."
+    },
+    {
+      "id": "remote.owner-scoped-sync",
+      "kind": "workflow",
+      "description": "Remote synchronization: owner scoped sync."
+    },
+    {
+      "id": "remote.ambiguous-boundary-stop",
+      "kind": "failure",
+      "description": "Remote synchronization: ambiguous boundary stop."
+    },
+    {
+      "id": "remote.conflicted-trunk-stop",
+      "kind": "failure",
+      "description": "Remote synchronization: conflicted trunk stop."
+    },
+    {
+      "id": "remote.preserve-other-stacks",
+      "kind": "policy",
+      "description": "Remote synchronization: preserve other stacks."
+    },
+    {
+      "id": "remote.conflicted-owned-stack",
+      "kind": "branch",
+      "description": "Remote synchronization: conflicted owned stack."
+    },
+    {
+      "id": "remote.sync-no-push",
+      "kind": "refusal",
+      "description": "Remote synchronization: sync no push."
+    },
+    {
+      "id": "bookmark.create",
+      "kind": "command",
+      "description": "Bookmarks: create."
+    },
+    {
+      "id": "bookmark.move-gate",
+      "kind": "authorization",
+      "description": "Bookmarks: move gate."
+    },
+    {
+      "id": "bookmark.move-refusal",
+      "kind": "refusal",
+      "description": "Bookmarks: move refusal."
+    },
+    {
+      "id": "bookmark.authorization-invalidation",
+      "kind": "authorization",
+      "description": "Bookmarks: authorization invalidation."
+    },
+    {
+      "id": "bookmark.allow-backwards",
+      "kind": "option",
+      "description": "Bookmarks: allow backwards."
+    },
+    {
+      "id": "bookmark.local-main-correction",
+      "kind": "branch",
+      "description": "Bookmarks: local main correction."
+    },
+    {
+      "id": "bookmark.remote-main-non-forward-stop",
+      "kind": "failure",
+      "description": "Bookmarks: remote main non forward stop."
+    },
+    {
+      "id": "bookmark.delete",
+      "kind": "command",
+      "description": "Bookmarks: delete."
+    },
+    {
+      "id": "bookmark.forget",
+      "kind": "command",
+      "description": "Bookmarks: forget."
+    },
+    {
+      "id": "bookmark.remote-delete-separate-gate",
+      "kind": "authorization",
+      "description": "Bookmarks: remote delete separate gate."
+    },
+    {
+      "id": "bookmark.track",
+      "kind": "command",
+      "description": "Bookmarks: track."
+    },
+    {
+      "id": "bookmark.untrack",
+      "kind": "command",
+      "description": "Bookmarks: untrack."
+    },
+    {
+      "id": "bookmark.collision-stop",
+      "kind": "failure",
+      "description": "Bookmarks: collision stop."
+    },
+    {
+      "id": "bookmark.reject-set",
+      "kind": "refusal",
+      "description": "Bookmarks: reject set."
+    },
+    {
+      "id": "publication.exact-dry-run",
+      "kind": "authorization",
+      "description": "Publication: exact dry run."
+    },
+    {
+      "id": "publication.fresh-authorization",
+      "kind": "authorization",
+      "description": "Publication: fresh authorization."
+    },
+    {
+      "id": "publication.reject-broad-selectors",
+      "kind": "refusal",
+      "description": "Publication: reject broad selectors."
+    },
+    {
+      "id": "publication.generated-head",
+      "kind": "command",
+      "description": "Publication: generated head."
+    },
+    {
+      "id": "publication.refusal-preserves-remote",
+      "kind": "refusal",
+      "description": "Publication: refusal preserves remote."
+    },
+    {
+      "id": "publication.repreflight-on-drift",
+      "kind": "authorization",
+      "description": "Publication: repreflight on drift."
+    },
+    {
+      "id": "forge.explicit-head-base",
+      "kind": "boundary",
+      "description": "Forge workflow: explicit head base."
+    },
+    {
+      "id": "forge.draft-default",
+      "kind": "boundary",
+      "description": "Forge workflow: draft default."
+    },
+    {
+      "id": "forge.cannot-push",
+      "kind": "boundary",
+      "description": "Forge workflow: cannot push."
+    },
+    {
+      "id": "forge.failure-preserves-publication",
+      "kind": "failure",
+      "description": "Forge workflow: failure preserves publication."
+    },
+    {
+      "id": "existing-pr.discover-head",
+      "kind": "workflow",
+      "description": "Existing PR: discover head."
+    },
+    {
+      "id": "existing-pr.fetch-track",
+      "kind": "command",
+      "description": "Existing PR: fetch track."
+    },
+    {
+      "id": "existing-pr.collision-stop",
+      "kind": "failure",
+      "description": "Existing PR: collision stop."
+    },
+    {
+      "id": "existing-pr.squash-default",
+      "kind": "workflow",
+      "description": "Existing PR: squash default."
+    },
+    {
+      "id": "existing-pr.preserve-stack",
+      "kind": "policy",
+      "description": "Existing PR: preserve stack."
+    },
+    {
+      "id": "existing-pr.forward-move-only",
+      "kind": "authorization",
+      "description": "Existing PR: forward move only."
+    },
+    {
+      "id": "existing-pr.exact-push",
+      "kind": "command",
+      "description": "Existing PR: exact push."
+    },
+    {
+      "id": "existing-pr.no-second-pr",
+      "kind": "refusal",
+      "description": "Existing PR: no second pr."
+    },
+    {
+      "id": "direct.fetch-destination",
+      "kind": "command",
+      "description": "Direct publication: fetch destination."
+    },
+    {
+      "id": "direct.ancestry-proof",
+      "kind": "policy",
+      "description": "Direct publication: ancestry proof."
+    },
+    {
+      "id": "direct.independent-gates",
+      "kind": "authorization",
+      "description": "Direct publication: independent gates."
+    },
+    {
+      "id": "direct.fast-forward-main",
+      "kind": "policy",
+      "description": "Direct publication: fast forward main."
+    },
+    {
+      "id": "direct.failure-stops",
+      "kind": "failure",
+      "description": "Direct publication: failure stops."
+    },
+    {
+      "id": "workspace.solitary",
+      "kind": "branch",
+      "description": "Workspaces: solitary."
+    },
+    {
+      "id": "workspace.exclusive",
+      "kind": "policy",
+      "description": "Workspaces: exclusive."
+    },
+    {
+      "id": "workspace.host-preference",
+      "kind": "branch",
+      "description": "Workspaces: host preference."
+    },
+    {
+      "id": "workspace.explicit-creation",
+      "kind": "command",
+      "description": "Workspaces: explicit creation."
+    },
+    {
+      "id": "workspace.full-materialization",
+      "kind": "option",
+      "description": "Workspaces: full materialization."
+    },
+    {
+      "id": "workspace.creation-stops",
+      "kind": "failure",
+      "description": "Workspaces: creation stops."
+    },
+    {
+      "id": "workspace.in-workspace-verification",
+      "kind": "workflow",
+      "description": "Workspaces: in workspace verification."
+    },
+    {
+      "id": "workspace.owner-only-mutation",
+      "kind": "policy",
+      "description": "Workspaces: owner only mutation."
+    },
+    {
+      "id": "workspace.stale-recovery",
+      "kind": "command",
+      "description": "Workspaces: stale recovery."
+    },
+    {
+      "id": "workspace.handoff",
+      "kind": "workflow",
+      "description": "Workspaces: handoff."
+    },
+    {
+      "id": "workspace.cleanup-inspection",
+      "kind": "workflow",
+      "description": "Workspaces: cleanup inspection."
+    },
+    {
+      "id": "workspace.forget-metadata",
+      "kind": "command",
+      "description": "Workspaces: forget metadata."
+    },
+    {
+      "id": "workspace.delete-exact-approval",
+      "kind": "authorization",
+      "description": "Workspaces: delete exact approval."
+    },
+    {
+      "id": "workspace.ignored-preservation",
+      "kind": "policy",
+      "description": "Workspaces: ignored preservation."
+    },
+    {
+      "id": "workspace.host-directory-protection",
+      "kind": "refusal",
+      "description": "Workspaces: host directory protection."
+    },
+    {
+      "id": "workspace.orphaned-metadata",
+      "kind": "recovery",
+      "description": "Workspaces: orphaned metadata."
+    },
+    {
+      "id": "git.reject-supported-operation",
+      "kind": "refusal",
+      "description": "Git escape hatch: reject supported operation."
+    },
+    {
+      "id": "git.readonly-exception",
+      "kind": "branch",
+      "description": "Git escape hatch: readonly exception."
+    },
+    {
+      "id": "git.mutating-authorization",
+      "kind": "authorization",
+      "description": "Git escape hatch: mutating authorization."
+    },
+    {
+      "id": "git.immediate-jj-reinspection",
+      "kind": "workflow",
+      "description": "Git escape hatch: immediate jj reinspection."
+    },
+    {
+      "id": "report.accurate-outcome",
+      "kind": "report",
+      "description": "Reporting: accurate outcome."
+    }
+  ],
   "scenarios": [
     {
       "id": "activation-jj-implicit",

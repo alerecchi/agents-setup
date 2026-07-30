@@ -44,7 +44,7 @@ In `inputs.json`, record:
 - the original selector and resolved exact stable version;
 - the official release-list and changelog locators used for resolution;
 - any supplied official source constraint;
-- runtime, manifest, evaluation-entry-point, and evidence paths;
+- runtime, scenario-catalog, evaluation-entry-point, and evidence paths;
 - how the binary was selected;
 - its resolved path, `--version` output, and file hash.
 
@@ -71,14 +71,14 @@ absorb pre-existing material into the refresh scope.
 Record one row per version-sensitive item:
 
 ```text
-inventory-id | source locator | classification | prescribed-surface ids | review reason
+inventory-id | source locator | classification | requirement ids | review reason
 ```
 
 Use `command`, `option`, `behavioral-claim`, `version-declaration`, or
 `not-version-sensitive`. Split each command form and individual option into its
 own row. Account for every focused scanner record, including records classified
-as not version-sensitive. Keep the manifest as the primary inventory and the
-focused scan as the supplementary drift detector.
+as not version-sensitive. Keep the requirement registry as the stable
+behavioral inventory and the focused scan as the runtime-text drift detector.
 
 ## Authority ledger
 
@@ -97,7 +97,7 @@ precise locators; avoid copying long passages.
 Record:
 
 ```text
-inventory-id | disposition | runtime paths and anchors | prescribed-surface ids | scenario ids | maintainer-only effects | rationale
+inventory-id | disposition | runtime paths and focused-block ids | requirement ids | scenario ids | maintainer-only effects | rationale
 ```
 
 Use `unchanged`, `update`, `remove`, or `blocked`. A blocked row prevents edits.
@@ -133,7 +133,7 @@ In `REPORT.md`, state:
 - official sources and access dates;
 - changed, removed, unchanged, and unresolved inventory counts;
 - runtime and maintainer-only files changed;
-- prescribed-surface and scenario effects;
+- requirement-registry and scenario effects;
 - every evaluation/fix iteration and its working-copy revision;
 - final-gate results and artifact links;
 - retained failures or ambiguities;

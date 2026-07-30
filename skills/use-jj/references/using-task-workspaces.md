@@ -18,20 +18,18 @@ acknowledged handoff, reusing the same workspace.
 Two workspaces editing the same change can make a working copy stale and create
 divergent visible versions. Exclusive ownership prevents that failure.
 
-Name an agent-created workspace with a repository-unique task key and short
-slug, adding a short suffix only for a verified collision. Do not encode the
-agent. Use a host-provided task workspace when available; otherwise use a
-dedicated repository-specific sibling root outside every workspace. Never nest
-workspaces or put durable work in a disposable temporary directory.
+Use a host-provided workspace when available. Otherwise create one under a
+dedicated repository-specific sibling root, with a unique task-key name. Never
+nest workspaces or keep durable work in a disposable temporary directory.
 
 ## Inspect, create, and verify
 
 Before creation:
 
 ```sh
-jj --no-pager workspace list
-jj --no-pager status
-jj --no-pager --color=never log -r '@ | parents(@) | <explicit-base>'
+jj workspace list --no-pager
+jj status --no-pager
+jj log --no-pager --color=never -r '@ | parents(@) | <explicit-base>'
 ```
 
 Confirm the exact name is unused, the path is under the dedicated root and
@@ -44,10 +42,11 @@ active workspace's working-copy change except during its handoff.
 Create a fresh, fully materialized workspace:
 
 ```sh
-jj workspace add <exact-path> \
+jj workspace add \
   --name <task-workspace-name> \
   --revision <explicit-base> \
-  --sparse-patterns full
+  --sparse-patterns full \
+  <exact-path>
 ```
 
 Use sparse materialization only when the repository or host deliberately
@@ -58,10 +57,9 @@ base. Stop on mismatch; never repurpose an existing directory.
 
 ## Synchronize, recover, and hand off
 
-Synchronize only this workspace's graph-selected owned stack. Fetch state is
-shared, but never rewrite another workspace's stack. After a shared fetch or
-repository mutation, each affected owner must re-inspect status and a bounded
-graph before continuing.
+Deliberately rewrite only this workspace's graph-selected owned stack. Fetch may
+rewrite shared descendants, so every affected owner must re-inspect status and a
+bounded graph before continuing; only that owner repairs stale workspace state.
 
 Only the owner repairs stale state, from the affected workspace:
 
@@ -73,22 +71,20 @@ Inspect any recovery change, diff, graph, bookmarks, and conflicts before
 resuming. A missing directory is orphaned metadata, not stale state; do not run
 `update-stale` or forget it automatically.
 
-For handoff, the outgoing owner stops mutation and reports the exact
-name/path, current change ID, owned-stack boundary, base, status, bookmarks,
-conflicts, relevant processes, pending approvals, shared-state changes, and
-material ignored or generated files. The recipient independently inspects and
-acknowledges ownership before mutating. After acknowledgement, the former owner
-must not mutate the workspace.
+For handoff, the outgoing owner stops mutation and reports the name/path, `@`,
+owned-stack boundary and base, status and conflicts, pending processes or
+approvals, shared-state changes, and material non-repository files. The recipient
+inspects and acknowledges ownership before mutating; the former owner then stops.
 
 ## Retire safely
 
 Clean up only after task resolution, explicit abandonment, or handoff. Inspect:
 
 ```sh
-jj --no-pager workspace list
+jj workspace list --no-pager
 jj workspace root --name <exact-name>
-jj --no-pager status
-jj --no-pager --color=never log -r '<working-copy-change-and-relevant-stack>'
+jj status --no-pager
+jj log --no-pager --color=never -r '<working-copy-change-and-relevant-stack>'
 ```
 
 Establish the disposition of unique and non-recoverable work, bookmarks,

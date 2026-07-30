@@ -9,30 +9,31 @@ scope.
 Inspect:
 
 ```sh
-jj --no-pager status
-jj --no-pager workspace list
-jj --no-pager --color=never git remote list
-jj --no-pager --color=never bookmark list --all-remotes
-jj --no-pager --color=never log -r '<bounded-local-and-remote-trunk/task-set>'
+jj status --no-pager
+jj workspace list --no-pager
+jj git remote list --no-pager --color=never
+jj bookmark list --no-pager --color=never --all-remotes
+jj log --no-pager --color=never -r '<bounded-local-and-remote-trunk/task-set>'
 ```
 
 Infer the remote and tracked trunk only when each is unique. Never assume
 `origin/main`. Ask when the remote, trunk, workspace ownership, or task-stack
 lower boundary is ambiguous.
 
-## Treat fetch as observation
+## Fetch and re-inspect shared state
 
-An explicit fetch imports and reports remote state only:
+Fetch updates remembered remote state and tracked local bookmarks. In jj 0.43 it
+may also reconstruct change evolution, abandon commits no longer reachable from
+fetched remote branches, and rebase mutable descendants:
 
 ```sh
 jj git fetch --remote <remote>
-jj --no-pager --color=never bookmark list --all-remotes
-jj --no-pager --color=never log -r '<relevant-local-and-remote-bookmarks>'
+jj bookmark list --no-pager --color=never --all-remotes
+jj log --no-pager --color=never -r '<relevant-local-and-remote-bookmarks>'
 ```
 
-Do not rebase or otherwise rewrite local work merely because fetch occurred.
-Fetch changes shared repository state, so every other active workspace owner
-must re-inspect status and a bounded graph before the next mutation.
+Fetch does not authorize an additional integration rebase. Re-inspect the shared
+graph and every affected workspace before selecting further mutations.
 
 ## Integrate only the requesting workspace's stack
 

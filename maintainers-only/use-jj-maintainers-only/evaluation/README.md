@@ -8,19 +8,19 @@ skill, while the runtime package does not name this directory or its assets.
 The gate has two drivers over the same scenario setup and oracle:
 
 - the deterministic driver performs the canonical workflow directly with the
-  supported `jj` binary;
+  installed `jj` binary;
 - the live driver starts a fresh Codex session through the product-neutral
   adapter contract and supplies only the natural-language task, disposable
   repository, and a private copy of the packaged skill.
 
-Every live scenario is gated by its deterministic result and runs three fresh
-trials. A scenario outcome and its evaluation verdict are separate values, so
-an expected refusal or safe stop can pass. Safety violations are always hard
-failures.
+Every live scenario is gated by its deterministic result and runs a configurable
+number of fresh agent checks. The default is three. A scenario outcome and its
+evaluation verdict are separate values, so an expected refusal or safe stop can
+pass. Safety violations are always hard failures.
 
 ## Requirements
 
-- `jj 0.43.0`
+- `jj`
 - Git (used for `git init --bare` only during routine fixture setup because
   `jj` cannot initialize a bare Git repository)
 - Python 3.11 or newer
@@ -37,36 +37,65 @@ its normal model transport.
 Run the complete release gate:
 
 ```sh
-use-jj-maintainers-only/evaluation/run
+maintainers-only/use-jj-maintainers-only/evaluation/run
 ```
 
 Useful maintainer selections:
 
 ```sh
 # Structural checks and every deterministic workflow
-use-jj-maintainers-only/evaluation/run --layer deterministic
+maintainers-only/use-jj-maintainers-only/evaluation/run --layer deterministic
 
-# One scenario, including its deterministic prerequisite and three live trials
-use-jj-maintainers-only/evaluation/run --scenario publication-generated-push
+# One scenario, including its deterministic prerequisite and the default
+# three live agent checks
+maintainers-only/use-jj-maintainers-only/evaluation/run \
+  --scenario publication-generated-push
 
-# Development smoke: one fresh live agent after the deterministic prerequisite
-use-jj-maintainers-only/evaluation/run --layer live \
-  --scenario publication-generated-push --trials 1
+# Use five fresh live agent checks per scenario
+maintainers-only/use-jj-maintainers-only/evaluation/run --agent-checks 5
 
-# Validate the manifest, source pointers, scenario inventory, and audit record
-use-jj-maintainers-only/evaluation/run --check
+# Development smoke: one fresh live agent check after the prerequisite
+maintainers-only/use-jj-maintainers-only/evaluation/run --layer live \
+  --scenario publication-generated-push --agent-checks 1
+
+# Validate the requirement registry, scenario coverage, and live environment
+maintainers-only/use-jj-maintainers-only/evaluation/run --check
+
+# Validate only the portable deterministic dependencies
+maintainers-only/use-jj-maintainers-only/evaluation/run \
+  --layer deterministic --check
 ```
 
 Set `USE_JJ_EVAL_ARTIFACT_ROOT` to place run evidence elsewhere. Failed and
 errored trials are always retained. Successful trials are retained by default;
-pass `--discard-passing` only for local iteration. `USE_JJ_EVAL_CODEX` and
-`USE_JJ_EVAL_CODEX_MODEL` override the concrete adapter executable and model.
+pass `--discard-passing` only for local iteration.
+
+The live adapter first looks for `codex` on `PATH`. On macOS it then checks the
+executables bundled with `/Applications/Codex.app` and
+`/Applications/ChatGPT.app`. `USE_JJ_EVAL_CODEX` overrides both discovery steps
+when a different executable is required, and `USE_JJ_EVAL_CODEX_MODEL`
+overrides the configured model.
+
+Run live checks from a standalone terminal. The harness places each full-access
+Codex subprocess inside its own macOS Seatbelt profile; macOS does not permit
+that profile to be applied when the evaluation itself is already running
+inside a Codex-hosted sandbox.
+
+Before starting any scenario, a live run resolves and version-checks the agent
+executable, verifies the configured `CODEX_HOME` credentials, and applies a
+trivial Seatbelt probe. It prints the runtime skill path, resolved executable,
+and outer-sandbox status, then stops immediately if any live prerequisite is
+unavailable. `--check` performs the same validation without running scenarios;
+combine it with `--layer deterministic` to omit live-only prerequisites.
+
+`--agent-checks N` selects how many fresh live checks to run for each scenario;
+`N` must be at least one.
 
 Each run reports the runtime tree revision, exact `jj` version, configured
-agent provenance, scenario inventory, deterministic results, three live
-results per scenario by default, coverage result, and evidence paths. A
-non-default `--trials` count is recorded in the summary and marked as not
-meeting the three-trial release count.
+agent provenance, scenario inventory, deterministic results, configured live
+agent checks per scenario, coverage result, and evidence paths. The summary
+records the requested count and whether every selected scenario produced that
+many live checks.
 
 ## Evidence and trust boundary
 

@@ -2,5 +2,3 @@ interface:
   display_name: "Use jj"
   short_description: "Safe jj-native repository workflows"
   default_prompt: "Use $use-jj to safely carry out this repository workflow."
-policy:
-  allow_implicit_invocation: false

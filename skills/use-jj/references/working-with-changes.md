@@ -8,33 +8,35 @@ fileset splits, graph rewrites, restores, reverts, and abandonment.
 Start from explicit state:
 
 ```sh
-jj --no-pager status
-jj --no-pager --color=never log -r '@ | parents(@) | <target>'
-jj --no-pager --color=never diff --git -r <source>
-jj --no-pager --color=never diff --git --from <target> --to <source>
+jj status --no-pager
+jj log --no-pager --color=never -r '@ | parents(@) | <target>'
+jj diff --no-pager --color=never --git -r <source>
+jj diff --no-pager --color=never --git --from <target> --to <source>
 ```
+
+Use `jj interdiff --from <old-version> --to <new-version> <filesets...>` to
+compare how two changes' patches differ. Use `jj diff --from <a> --to <b>` when
+the intended comparison is their file content instead.
 
 Use bounded revsets and filesets. Inspect source and destination before moving
 content. Ask if multiple changes plausibly match. Preserve unrelated
 working-copy content rather than sweeping it into the selected change.
 
-## Use a fresh child and squash by default
+## Update another change through a fresh child
 
-For an update to an existing target:
+For an update to a target other than the current task's `@`:
 
 ```sh
 jj new <target>
 # make only the bounded file changes
-jj --no-pager status
-jj --no-pager --color=never diff --git -r @
+jj diff --no-pager --color=never --git -r @
 jj squash \
   --from @ \
   --into <target> \
   --use-destination-message \
   <filesets...>
-jj --no-pager status
-jj --no-pager --color=never log -r '@ | <target> | parents(<target>)'
-jj --no-pager --color=never diff --git -r <target>
+jj log --no-pager --color=never -r '@ | <target> | parents(<target>)'
+jj diff --no-pager --color=never --git -r <target>
 ```
 
 If the intended edits already occupy a suitable child change, use that
@@ -51,6 +53,19 @@ Likewise, use `jj describe -r <revision> -m <complete-message>` with an explicit
 revision. Keep or create a fresh child after squash; do not leave the working
 copy attached to the target.
 
+## Describe the current change
+
+After creating and editing a fresh change, choose the resulting working-copy
+position explicitly:
+
+- Use `jj describe -r @ -m <complete-message>` to describe the change and keep
+  `@` on it.
+- Use `jj commit -m <complete-message>` to describe the change and move `@` to
+  a new empty child.
+
+Verify the resulting description with a bounded log. Inspect status only when
+the requested outcome also changes working-copy content or position.
+
 ## Use edit only on explicit opt-in
 
 Only unmistakable “edit workflow” or “`jj edit` workflow” language selects:
@@ -58,14 +73,14 @@ Only unmistakable “edit workflow” or “`jj edit` workflow” language selec
 ```sh
 jj edit <target>
 # make and inspect the bounded update
-jj --no-pager --color=never diff --git -r <target>
+jj diff --no-pager --color=never --git -r <target>
 jj new <target>
 ```
 
 Verify that the target kept its change ID and `@` is a fresh child. Ordinary
 amend, fix, or update language selects squash.
 
-## Split and rebase explicitly
+## Split, merge, and rebase explicitly
 
 Split non-interactively with bounded filesets and a complete message:
 
@@ -76,6 +91,18 @@ jj split -r <revision> --message <selected-description> <filesets...>
 Never omit filesets or use `--interactive`. The selected result receives the
 explicit message; the other result retains the original description, if any.
 Inspect both results, descriptions, and descendants.
+
+Create a merge change only when the outcome preserves multiple independent
+parents. Inspect each parent first, then create and verify the merge:
+
+```sh
+jj new <parent-1> <parent-2> <additional-parents...>
+jj log --no-pager --color=never -r '@ | parents(@)'
+jj resolve --no-pager --color=never --list -r @
+```
+
+Verify the exact parent set and conflicts. Do not substitute a merge change for
+rebasing onto or selecting one base.
 
 State every rebase's source shape and destination:
 

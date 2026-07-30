@@ -12,8 +12,8 @@ remotes, relevant graph, conflicts, and outgoing content. Choose commands by
 the state and intended effect:
 
 ```sh
-jj bookmark create <new-name> --revision <revision>
-jj bookmark move 'exact:<existing-name>' --to <revision>
+jj bookmark create --revision <revision> <new-name>
+jj bookmark move --to <revision> 'exact:<existing-name>'
 jj bookmark delete 'exact:<existing-name>'
 jj bookmark forget 'exact:<existing-name>'
 jj bookmark track '<bookmark>@<remote>'
@@ -41,18 +41,16 @@ confirms the exact bookmark, current target, new target, and backward or
 sideways effect. This may repair local `main`; it authorizes no remote effect.
 Remote `main` publication remains strictly fast-forward-only.
 
-## Apply the unconditional push gate
-
-Every push has two stages:
+## Preflight every push
 
 1. Resolve and inspect the exact revision, bookmark, remote, and outgoing
    update. Run a selector-matched dry-run.
-2. Disclose the dry-run effect, obtain fresh effect authorization, and repeat
-   the same command without `--dry-run`.
+2. If the dry-run matches an explicit request for that remote update, repeat
+   the command without `--dry-run`; otherwise disclose the effect and ask.
 
-A relevant content, revision, bookmark, remote, selector, or outgoing-update
-change invalidates authorization. Run a new dry-run and ask again. Never use
-bare `jj git push`, `--all`, `--tracked`, or broad deletion selectors.
+A change to relevant content, revision, bookmark, remote, selector, or outgoing
+update invalidates the dry-run and authorization. Never use bare `jj git push`,
+`--all`, `--tracked`, or broad deletion selectors.
 
 ## Publish a new PR head
 
@@ -61,7 +59,7 @@ the change:
 
 ```sh
 jj git push --change <revision> --remote <remote> --dry-run
-# pause for effect authorization
+# ask only if this exact remote update was not already authorized
 jj git push --change <revision> --remote <remote>
 ```
 
@@ -95,15 +93,15 @@ jj bookmark track '<head-bookmark>@<head-remote>'
 
 Stop on collisions or bookmark conflicts. Use the fresh-child squash workflow
 to update the exact published change while preserving intentionally stacked
-structure. An unambiguous request to update that PR authorizes its disclosed
-forward local pointer rewrite, not its push:
+structure. An unambiguous request to update that PR authorizes publishing its
+exact resolved head after the matching dry-run:
 
 ```sh
 jj git push \
   --bookmark 'exact:<head-bookmark>' \
   --remote <head-remote> \
   --dry-run
-# pause for effect authorization
+# ask only if this exact remote update was not already authorized
 jj git push --bookmark 'exact:<head-bookmark>' --remote <head-remote>
 ```
 
@@ -113,21 +111,22 @@ existing PR; do not create another PR or change metadata unless requested.
 ## Publish directly to an existing bookmark
 
 Resolve the exact bookmark and remote with the user. Fetch the destination,
-inspect fresh remote state, and prove the candidate descends from it. Then use
-two independent gates:
+inspect fresh remote state, and prove the candidate descends from it. Then:
 
-1. Approve and perform the existing local bookmark move.
-2. Dry-run and separately approve the exact push.
+1. Authorize and perform the existing local bookmark move under the bookmark
+   rules above.
+2. Dry-run the exact push; proceed if it matches the authorized remote update,
+   otherwise disclose the effect and ask.
 
 ```sh
 jj git fetch --remote <remote>
-jj bookmark move 'exact:<bookmark>' --to <candidate>
+jj bookmark move --to <candidate> 'exact:<bookmark>'
 jj git push --bookmark 'exact:<bookmark>' --remote <remote> --dry-run
-# pause for effect authorization
+# ask only if this exact remote update was not already authorized
 jj git push --bookmark 'exact:<bookmark>' --remote <remote>
 ```
 
 For an approved remote deletion, use the same exact bookmark selector after
-the approved local `bookmark delete`, then dry-run and separately approve the
-push. Stop direct publication on non-descendants, protection, conflicts, dry
-run drift, rejection, or races. Never bypass forge policy.
+the approved local `bookmark delete`, then apply the same dry-run gate. Stop
+direct publication on non-descendants, protection, conflicts, dry-run drift,
+rejection, or races. Never bypass forge policy.

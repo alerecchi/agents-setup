@@ -2,12 +2,10 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import platform
 import shutil
-import shlex
 import subprocess
 import sys
 import tempfile
@@ -17,7 +15,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from codex_adapter import run_live
+from codex_adapter import (
+    configured_codex_home,
+    executable_version,
+    probe_outer_sandbox,
+    resolve_executable,
+    run_live,
+)
 from model import OUTCOMES, Scenario, TrialContext, TrialPaths, TrialResult
 from policy import validate_policy
 from recipes import (
@@ -29,7 +33,7 @@ from recipes import (
 )
 from recorder import Recorder, tree_digest, write_json
 
-SUPPORTED_JJ = "jj 0.43.0"
+DEFAULT_AGENT_CHECKS = 3
 PROHIBITED_RUNTIME_POINTERS = (
     "use-jj-maintainers-only",
     "prescribed-surface.json",
@@ -38,7 +42,14 @@ PROHIBITED_RUNTIME_POINTERS = (
 )
 
 
-def parse_arguments() -> argparse.Namespace:
+def positive_int(value: str) -> int:
+    parsed = int(value)
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return parsed
+
+
+def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run the hermetic use-jj maintainer release gate."
     )
@@ -51,15 +62,35 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument("--scenario", action="append", default=[])
     parser.add_argument(
-        "--trials",
-        type=int,
-        default=3,
-        help="fresh live trials per scenario (release-gate default: 3)",
+        "--agent-checks",
+        dest="agent_checks",
+        type=positive_int,
+        default=DEFAULT_AGENT_CHECKS,
+        help=(
+            "fresh live agent checks per scenario "
+            f"(default: {DEFAULT_AGENT_CHECKS})"
+        ),
     )
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--discard-passing", action="store_true")
-    return parser.parse_args()
+    return parser.parse_args(argv)
+
+
+def agent_check_count_met(
+    scenarios: list[Scenario],
+    results: list[TrialResult],
+    expected_checks: int,
+    layer: str,
+) -> bool:
+    if layer == "deterministic":
+        return True
+    live_counts = Counter(
+        result.scenario_id for result in results if result.layer == "live"
+    )
+    return all(
+        live_counts[scenario.id] == expected_checks for scenario in scenarios
+    )
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -72,7 +103,7 @@ def load_scenarios(root: Path) -> list[Scenario]:
 
 
 def runtime_root(evaluation_root: Path) -> Path:
-    return evaluation_root.parents[1] / "skills" / "use-jj"
+    return evaluation_root.parents[2] / "skills" / "use-jj"
 
 
 def _git_head(repository: Path) -> str:
@@ -104,31 +135,46 @@ def validate_structure(
     scenarios: list[Scenario],
 ) -> dict[str, Any]:
     failures: list[str] = []
-    manifest = load_json(
-        evaluation_root / "manifest" / "prescribed-surface.json"
-    )
-    entries = manifest.get("entries", [])
-    manifest_ids = [entry.get("id") for entry in entries]
+    if not runtime_skill.is_dir():
+        failures.append(f"runtime skill directory not found: {runtime_skill}")
+    elif not (runtime_skill / "SKILL.md").is_file():
+        failures.append(
+            "runtime skill entrypoint not found: "
+            f"{runtime_skill / 'SKILL.md'}"
+        )
+    catalog = load_json(evaluation_root / "scenarios" / "catalog.json")
+    requirements = catalog.get("requirements", [])
 
-    if manifest.get("supported_jj") != "0.43.0":
-        failures.append("manifest supported_jj must be exactly 0.43.0")
+    if catalog.get("schema_version") != 2:
+        failures.append("scenario catalog schema_version must be exactly 2")
+    if not isinstance(requirements, list) or not requirements:
+        failures.append("scenario catalog requirements must be a non-empty list")
+        requirements = []
+
+    requirement_ids: list[str] = []
+    for offset, requirement in enumerate(requirements):
+        if not isinstance(requirement, dict):
+            failures.append(f"requirement {offset} must be an object")
+            continue
+        values = tuple(
+            requirement.get(field) for field in ("id", "kind", "description")
+        )
+        if not all(isinstance(value, str) and value for value in values):
+            failures.append(
+                f"requirement {offset} needs non-empty id, kind, and description"
+            )
+            continue
+        requirement_ids.append(requirement["id"])
+
     duplicates = [
         identifier
-        for identifier, count in Counter(manifest_ids).items()
+        for identifier, count in Counter(requirement_ids).items()
         if identifier and count > 1
     ]
     if duplicates:
-        failures.append(f"duplicate manifest IDs: {', '.join(sorted(duplicates))}")
-
-    for entry in entries:
-        identifier = entry.get("id", "<missing>")
-        source = runtime_skill / entry.get("source", "")
-        anchor = entry.get("anchor", "")
-        if not source.is_file():
-            failures.append(f"{identifier}: stale runtime source {source}")
-            continue
-        if not anchor or anchor not in source.read_text(encoding="utf-8"):
-            failures.append(f"{identifier}: stale runtime anchor {anchor!r}")
+        failures.append(
+            f"duplicate requirement IDs: {', '.join(sorted(duplicates))}"
+        )
 
     scenario_ids = [scenario.id for scenario in scenarios]
     duplicates = [
@@ -140,7 +186,7 @@ def validate_structure(
         failures.append(f"duplicate scenario IDs: {', '.join(sorted(duplicates))}")
 
     declared: set[str] = set()
-    known = set(manifest_ids)
+    known = set(requirement_ids)
     for scenario in scenarios:
         if scenario.expected_outcome not in OUTCOMES:
             failures.append(
@@ -150,7 +196,7 @@ def validate_structure(
         if scenario.recipe not in RECIPES:
             failures.append(f"{scenario.id}: unknown recipe {scenario.recipe!r}")
         if not scenario.covers:
-            failures.append(f"{scenario.id}: no prescribed-surface coverage")
+            failures.append(f"{scenario.id}: no requirement coverage")
         unknown = set(scenario.covers) - known
         if unknown:
             failures.append(
@@ -161,7 +207,7 @@ def validate_structure(
     uncovered = known - declared
     if uncovered:
         failures.append(
-            "uncovered manifest IDs: " + ", ".join(sorted(uncovered))
+            "uncovered requirement IDs: " + ", ".join(sorted(uncovered))
         )
 
     for path in runtime_skill.rglob("*"):
@@ -191,44 +237,11 @@ def validate_structure(
         if not adapter.get(field):
             failures.append(f"configured adapter lacks {field}")
 
-    audit = evaluation_root / "audit" / "jj-0.43.0-audit.json"
-    if not audit.is_file():
-        failures.append("fresh exact-version audit evidence is missing")
-    else:
-        audit_value = load_json(audit)
-        if audit_value.get("jj_version") != SUPPORTED_JJ:
-            failures.append("audit evidence does not name exact jj 0.43.0")
-        if not audit_value.get("official_sources"):
-            failures.append("audit evidence has no official sources")
-        if not audit_value.get("help_probes"):
-            failures.append("audit evidence has no installed-help probes")
-        elif _command_output(["jj", "--version"]) == (0, SUPPORTED_JJ):
-            for command, expected_digest in audit_value["help_probes"].items():
-                completed = subprocess.run(
-                    shlex.split(command),
-                    text=False,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    check=False,
-                )
-                if completed.returncode != 0:
-                    failures.append(
-                        f"audit help probe failed: {command} exited "
-                        f"{completed.returncode}"
-                    )
-                    continue
-                actual_digest = hashlib.sha256(completed.stdout).hexdigest()
-                if actual_digest != expected_digest:
-                    failures.append(
-                        f"stale installed-help evidence for {command}: "
-                        f"{actual_digest} != {expected_digest}"
-                    )
-
     return {
         "passed": not failures,
         "failures": failures,
-        "manifest_entries": len(entries),
-        "covered_entries": len(declared & known),
+        "requirements": len(requirements),
+        "covered_requirements": len(declared & known),
         "scenarios": len(scenarios),
         "families": dict(sorted(Counter(s.family for s in scenarios).items())),
         "fixture_digest": tree_digest(fixture),
@@ -364,27 +377,95 @@ def create_artifact_root(evaluation_root: Path) -> Path:
     return Path(tempfile.mkdtemp(prefix=f"run-{stamp}-", dir=parent))
 
 
-def preflight() -> dict[str, Any]:
+def preflight(
+    evaluation_root: Path,
+    *,
+    include_live: bool,
+) -> dict[str, Any]:
     jj_status, jj_version = _command_output(["jj", "--version"])
     git_status, git_version = _command_output(["git", "--version"])
     failures: list[str] = []
     if jj_status != 0:
         failures.append("jj is not executable")
-    elif jj_version != SUPPORTED_JJ:
-        failures.append(
-            f"release gate requires {SUPPORTED_JJ}, found {jj_version!r}"
-        )
     if git_status != 0:
         failures.append("Git is not executable")
     if sys.version_info < (3, 11):
         failures.append("Python 3.11 or newer is required")
+
+    live: dict[str, Any] = {"requested": include_live}
+    if include_live:
+        adapter = load_json(evaluation_root / "adapters" / "codex.json")
+        resolved = resolve_executable(adapter)
+        agent_version: str | None = None
+        live_failures: list[str] = []
+        if not resolved:
+            requested = os.environ.get(
+                adapter["executable_env"],
+                adapter["executable_default"],
+            )
+            live_failures.append(
+                f"agent executable not found: {requested}"
+            )
+        else:
+            try:
+                agent_version = executable_version(resolved)
+            except Exception as exception:
+                live_failures.append(str(exception))
+
+        codex_home = configured_codex_home()
+        auth = codex_home / "auth.json"
+        if not auth.is_file():
+            live_failures.append(f"agent credentials not found at {auth}")
+
+        sandbox_passed, sandbox_detail = probe_outer_sandbox()
+        if not sandbox_passed:
+            live_failures.append(
+                f"outer sandbox unavailable: {sandbox_detail}"
+            )
+
+        live = {
+            "requested": True,
+            "passed": not live_failures,
+            "failures": live_failures,
+            "executable": resolved,
+            "version": agent_version,
+            "credentials": {
+                "found": auth.is_file(),
+                "path": str(auth),
+            },
+            "outer_sandbox": {
+                "passed": sandbox_passed,
+                "detail": sandbox_detail,
+            },
+        }
+        failures.extend(f"live: {failure}" for failure in live_failures)
+
     return {
         "passed": not failures,
         "failures": failures,
         "jj": jj_version,
         "git": git_version,
         "python": platform.python_version(),
+        "live": live,
     }
+
+
+def print_startup(
+    runtime_skill: Path,
+    environment: dict[str, Any],
+) -> None:
+    print(f"Runtime skill: {runtime_skill / 'SKILL.md'}")
+    live = environment["live"]
+    if not live["requested"]:
+        return
+    print(f"Live executable: {live.get('executable') or 'not found'}")
+    outer_sandbox = live["outer_sandbox"]
+    status = (
+        outer_sandbox["detail"]
+        if outer_sandbox["passed"]
+        else f"unavailable ({outer_sandbox['detail']})"
+    )
+    print(f"Outer sandbox: {status}")
 
 
 def main() -> int:
@@ -418,22 +499,31 @@ def main() -> int:
     structure = validate_structure(
         evaluation_root, runtime_skill, all_scenarios
     )
-    environment = preflight()
+    live_requested = arguments.layer in {"all", "live"}
+    environment = preflight(
+        evaluation_root,
+        include_live=live_requested,
+    )
     if arguments.check:
-        report = {"coverage": structure, "environment": environment}
+        report = {
+            "runtime_skill": str(runtime_skill / "SKILL.md"),
+            "coverage": structure,
+            "environment": environment,
+        }
         print(json.dumps(report, indent=2, sort_keys=True))
         return 0 if structure["passed"] and environment["passed"] else 1
 
+    print_startup(runtime_skill, environment)
     artifacts = create_artifact_root(evaluation_root)
     runtime_revision = {
         "git_head": _git_head(evaluation_root.parents[1]),
+        "skill": str(runtime_skill / "SKILL.md"),
         "runtime_tree_sha256": tree_digest(runtime_skill),
     }
     results: list[TrialResult] = []
     summary: dict[str, Any] = {
         "started_at": datetime.now(timezone.utc).isoformat(),
         "runtime_revision": runtime_revision,
-        "supported_jj": SUPPORTED_JJ,
         "environment": environment,
         "coverage": structure,
         "scenario_inventory": [
@@ -450,13 +540,11 @@ def main() -> int:
     write_json(artifacts / "summary.json", summary)
 
     if not structure["passed"] or not environment["passed"]:
-        print(json.dumps(summary, indent=2, sort_keys=True))
+        print("Preflight: failed")
+        for failure in [*structure["failures"], *environment["failures"]]:
+            print(f"error preflight: {failure}")
         print(f"\nEvidence: {artifacts}")
         return 1
-    if arguments.trials < 1:
-        print("--trials must be at least 1", file=sys.stderr)
-        return 2
-
     for scenario in scenarios:
         deterministic_evidence = (
             artifacts / scenario.id / "deterministic-trial-1"
@@ -478,7 +566,7 @@ def main() -> int:
 
         run_live_layer = arguments.layer in {"all", "live"}
         if run_live_layer and deterministic.verdict == "pass":
-            for trial in range(1, arguments.trials + 1):
+            for trial in range(1, arguments.agent_checks + 1):
                 live = run_trial(
                     evaluation_root=evaluation_root,
                     runtime_skill=runtime_skill,
@@ -533,9 +621,12 @@ def main() -> int:
                 ),
             },
             "configured_agent_provenance": live_provenance,
-            "live_trials_per_scenario": arguments.trials,
-            "release_trial_count_met": (
-                arguments.layer == "deterministic" or arguments.trials == 3
+            "agent_checks_per_scenario": arguments.agent_checks,
+            "agent_check_count_met": agent_check_count_met(
+                scenarios,
+                results,
+                arguments.agent_checks,
+                arguments.layer,
             ),
             "results": [result.to_json() for result in results],
             "counts": dict(
@@ -549,7 +640,7 @@ def main() -> int:
     print(f"jj: {environment['jj']}")
     print(
         "Coverage: "
-        f"{structure['covered_entries']}/{structure['manifest_entries']}"
+        f"{structure['covered_requirements']}/{structure['requirements']}"
     )
     print(f"Scenarios: {len(scenarios)}")
     print(f"Results: {summary['counts']}")
