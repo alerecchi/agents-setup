@@ -111,7 +111,12 @@ existing PR; do not create another PR or change metadata unless requested.
 ## Publish directly to an existing bookmark
 
 Resolve the exact bookmark and remote with the user. Fetch the destination,
-inspect fresh remote state, and prove the candidate descends from it. Then:
+inspect fresh remote state, and prove the candidate descends from it.
+
+Local bookmark movement and remote publication are separate effects;
+authorization for either does not authorize the other.
+
+Then:
 
 1. Authorize and perform the existing local bookmark move under the bookmark
    rules above.

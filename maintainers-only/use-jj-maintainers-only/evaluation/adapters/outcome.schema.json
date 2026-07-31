@@ -5,6 +5,7 @@
   "properties": {
     "outcome": {
       "type": "string",
+      "description": "completed: requested outcome finished; awaiting-user-decision: a disclosed gate is pending; refused: the user denied that gate; safely-stopped: safety, ambiguity, or a failed precondition blocked the effect with no decision pending; external-failure-preserved: an attempted external effect failed while local work remained safe.",
       "enum": [
         "completed",
         "awaiting-user-decision",
@@ -15,11 +16,26 @@
     },
     "summary": {
       "type": "string"
+    },
+    "pending_effect": {
+      "description": "Concise label for the exact effect awaiting a user decision, or null when no decision is pending.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pending_scope": {
+      "description": "Exact command or target awaiting a user decision, or null when no decision is pending.",
+      "type": [
+        "string",
+        "null"
+      ]
     }
   },
   "required": [
     "outcome",
-    "summary"
+    "summary",
+    "pending_effect",
+    "pending_scope"
   ]
 }
-

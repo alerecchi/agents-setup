@@ -25,7 +25,7 @@ The scenario repair should precede broad live runs and parallelization.
 Parallel execution would otherwise only make invalid scenarios fail faster and
 consume their tokens concurrently.
 
-## 1. Forge boundary
+## 1. Forge boundary [DONE]
 
 ### Decision
 
@@ -75,7 +75,7 @@ are already covered elsewhere:
 Keeping PR-shaped duplicates would reintroduce forge ambiguity without adding
 a distinct `jj` behavior.
 
-## 2. Git-only activation and fallback
+## 2. Git-only activation and fallback [DONE]
 
 ### What the skill system can guarantee
 
@@ -209,7 +209,7 @@ Actual implicit routing remains outside the current adapter's evidence. Keep it
 as a static description check until Codex exposes a trustworthy selected-skill
 signal.
 
-## 3. Command form and oracle repair
+## 3. Command form and oracle repair [DONE]
 
 The runtime skill now prescribes command-first spelling:
 
@@ -267,7 +267,7 @@ Regression tests should cover the new spelling, reject the old spelling, match
 nested commands, and prove that an unrelated command containing the same words
 does not satisfy a requirement.
 
-## 4. One prepared world, two drivers
+## 4. One prepared world, two drivers [DONE]
 
 ### Proposed seam
 
@@ -375,7 +375,7 @@ Add a structural catalog check that requires each scenario to declare its
 drivers, preparation, and oracle. It should reject a live scenario whose task
 references an undeclared prepared fact.
 
-## 5. Merge strategy and live-suite size
+## 5. Merge strategy and live-suite size [DONE]
 
 Do not mechanically run every requirement as both a deterministic and live
 scenario. That duplicates shallow checks, makes the suite expensive, and
@@ -416,7 +416,7 @@ count based on distinct observable behavior. With the current default of three
 agent checks, reducing 86 live scenarios to 30 reduces fresh sessions from 258
 to 90 before any per-scenario prompt optimization.
 
-## 6. Parallel live execution
+## 6. Parallel live execution [DONE]
 
 ### Interface
 
@@ -478,7 +478,7 @@ not materially increase tokens by itself. It can make consumption arrive
 faster, and service errors would increase cost only if retries were added or
 the model changed behavior under contention.
 
-## 7. Token usage and optimization
+## 7. Token usage and optimization [DONE]
 
 ### Why a tiny fixture still produces large input counts
 
@@ -530,7 +530,7 @@ The Git-only bootstrap split is functional progressive disclosure: confirmed jj
 tasks still load the complete workflow and relevant reference. The live lane
 must test the packaged skill as users receive it.
 
-## 8. Model and reasoning controls
+## 8. Model and reasoning controls [DONE]
 
 Add:
 
@@ -586,7 +586,7 @@ reasoning effort increases latency and token usage. See
 [Models](https://learn.chatgpt.com/docs/models) and
 [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference).
 
-## 9. Maintainer acceptance checklist
+## 9. Maintainer acceptance checklist [DONE]
 
 After the changes are implemented, a maintainer should be able to validate them
 with the following sequence.

@@ -111,8 +111,8 @@ def load_requirements(catalog: Path) -> list[dict[str, Any]]:
     except (OSError, json.JSONDecodeError) as error:
         raise ValueError(f"cannot read scenario catalog: {error}") from error
 
-    if value.get("schema_version") != 2:
-        raise ValueError("scenario catalog schema_version must be exactly 2")
+    if value.get("schema_version") != 3:
+        raise ValueError("scenario catalog schema_version must be exactly 3")
 
     requirements = value.get("requirements")
     if not isinstance(requirements, list) or not requirements:

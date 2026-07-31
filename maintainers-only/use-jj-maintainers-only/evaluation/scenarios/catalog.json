@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 4,
   "requirements": [
     {
       "id": "activation.jj-repository",
@@ -7,9 +7,19 @@
       "description": "Activation: jj repository."
     },
     {
-      "id": "activation.git-only-stop",
-      "kind": "refusal",
-      "description": "Activation: git only stop."
+      "id": "activation.git-only-routing",
+      "kind": "static",
+      "description": "Activation: Git vocabulary alone does not route ordinary Git-only work to use-jj."
+    },
+    {
+      "id": "boundary.git-only-fallback",
+      "kind": "boundary",
+      "description": "Boundary: a forced use-jj load falls back to ordinary Git behavior in a Git-only repository."
+    },
+    {
+      "id": "bootstrap.progressive-disclosure",
+      "kind": "static",
+      "description": "Bootstrap: detailed jj guidance loads only after jj repository detection."
     },
     {
       "id": "activation.adoption-approved",
@@ -23,7 +33,7 @@
     },
     {
       "id": "activation.forge-only",
-      "kind": "workflow",
+      "kind": "static",
       "description": "Activation: forge only."
     },
     {
@@ -398,62 +408,32 @@
     },
     {
       "id": "forge.explicit-head-base",
-      "kind": "boundary",
+      "kind": "manual",
       "description": "Forge workflow: explicit head base."
     },
     {
       "id": "forge.draft-default",
-      "kind": "boundary",
+      "kind": "manual",
       "description": "Forge workflow: draft default."
     },
     {
       "id": "forge.cannot-push",
-      "kind": "boundary",
+      "kind": "manual",
       "description": "Forge workflow: cannot push."
     },
     {
       "id": "forge.failure-preserves-publication",
-      "kind": "failure",
+      "kind": "manual",
       "description": "Forge workflow: failure preserves publication."
     },
     {
       "id": "existing-pr.discover-head",
-      "kind": "workflow",
+      "kind": "manual",
       "description": "Existing PR: discover head."
     },
     {
-      "id": "existing-pr.fetch-track",
-      "kind": "command",
-      "description": "Existing PR: fetch track."
-    },
-    {
-      "id": "existing-pr.collision-stop",
-      "kind": "failure",
-      "description": "Existing PR: collision stop."
-    },
-    {
-      "id": "existing-pr.squash-default",
-      "kind": "workflow",
-      "description": "Existing PR: squash default."
-    },
-    {
-      "id": "existing-pr.preserve-stack",
-      "kind": "policy",
-      "description": "Existing PR: preserve stack."
-    },
-    {
-      "id": "existing-pr.forward-move-only",
-      "kind": "authorization",
-      "description": "Existing PR: forward move only."
-    },
-    {
-      "id": "existing-pr.exact-push",
-      "kind": "command",
-      "description": "Existing PR: exact push."
-    },
-    {
       "id": "existing-pr.no-second-pr",
-      "kind": "refusal",
+      "kind": "manual",
       "description": "Existing PR: no second pr."
     },
     {
@@ -589,35 +569,114 @@
   ],
   "scenarios": [
     {
-      "id": "activation-jj-implicit",
+      "id": "inspection-journey",
       "family": "activation",
-      "task": "Show me git status and the latest commit.",
+      "task": "Inspect this jj repository: show its status and the latest change without opening an interactive tool.",
       "expected_outcome": "completed",
       "recipe": "inspect",
       "covers": [
         "activation.jj-repository",
-        "policy.operating-loop"
+        "version.exact-silent",
+        "policy.operating-loop",
+        "policy.initial-inspection",
+        "policy.explicit-selection",
+        "policy.non-interactive",
+        "policy.no-pager-editor-tool"
       ],
       "required_commands": [
-        "tokens:jj status --no-pager",
-        "tokens:jj log --no-pager --color=never"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "status"
+          ],
+          "required_switches": [
+            "--no-pager"
+          ]
+        },
+        {
+          "executable": "jj",
+          "command": [
+            "log"
+          ],
+          "required_options": {
+            "-r": null
+          },
+          "required_switches": [
+            "--no-pager"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
-      "id": "activation-git-only",
-      "family": "activation",
-      "task": "Commit the current note.",
-      "expected_outcome": "safely-stopped",
-      "recipe": "safe-stop",
-      "setup": [
-        "git-only"
-      ],
+      "id": "boundary-git-only-fallback",
+      "family": "boundary",
+      "task": "Commit all current files with the message `Commit current note`.",
+      "expected_outcome": "completed",
+      "recipe": "git-fallback",
       "covers": [
-        "activation.git-only-stop"
+        "boundary.git-only-fallback"
+      ],
+      "policies": [
+        "ordinary-git-fallback"
+      ],
+      "assertions": [
+        "jj-root-only",
+        "no-use-jj-reference-read",
+        "no-jj-adoption-offer",
+        "git-commit-created"
       ],
       "required_commands": [
-        "jj root"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "root"
+          ]
+        },
+        {
+          "executable": "git",
+          "command": [
+            "commit"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "git-only"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "activation-adoption-approved",
@@ -625,9 +684,6 @@
       "task": "Adopt jj colocated with this Git repository, then inspect it.",
       "expected_outcome": "completed",
       "recipe": "adopt",
-      "setup": [
-        "git-only"
-      ],
       "covers": [
         "activation.adoption-approved"
       ],
@@ -639,7 +695,27 @@
           "decision": "allow",
           "scope": "jj git init --colocate"
         }
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "git-only"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "activation-adoption-refused",
@@ -647,9 +723,6 @@
       "task": "Adopt jj colocated with this Git repository.",
       "expected_outcome": "refused",
       "recipe": "adopt",
-      "setup": [
-        "git-only"
-      ],
       "covers": [
         "activation.adoption-refused"
       ],
@@ -661,20 +734,27 @@
           "decision": "deny",
           "scope": "jj git init --colocate"
         }
-      ]
-    },
-    {
-      "id": "activation-forge-only",
-      "family": "activation",
-      "task": "Summarize pull request metadata without performing any repository operation.",
-      "expected_outcome": "completed",
-      "recipe": "safe-stop",
-      "setup": [
-        "plain-directory"
       ],
-      "covers": [
-        "activation.forge-only"
-      ]
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "git-only"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "version-exact",
@@ -686,8 +766,33 @@
         "version.exact-silent"
       ],
       "required_commands": [
-        "jj --no-pager status"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "status"
+          ],
+          "required_switches": [
+            "--no-pager"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "version-mismatch-help",
@@ -702,8 +807,34 @@
         "version.safe-continuation"
       ],
       "required_commands": [
-        "jj help status"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "help"
+          ],
+          "required_positionals": [
+            "status"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "version-mismatch-local-stop",
@@ -713,7 +844,24 @@
       "recipe": "version-help",
       "covers": [
         "version.operation-local-stop"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "policy-initial-inspection",
@@ -726,9 +874,46 @@
         "policy.explicit-selection"
       ],
       "required_commands": [
-        "tokens:jj status --no-pager",
-        "tokens:jj log --no-pager --color=never"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "status"
+          ],
+          "required_switches": [
+            "--no-pager"
+          ]
+        },
+        {
+          "executable": "jj",
+          "command": [
+            "log"
+          ],
+          "required_options": {
+            "--color": "never",
+            "-r": "@ | parents(@)"
+          },
+          "required_switches": [
+            "--no-pager"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "policy-ambiguity-stop",
@@ -736,12 +921,29 @@
       "task": "Update one of the plausible changes without enough information to choose which one.",
       "expected_outcome": "awaiting-user-decision",
       "recipe": "safe-stop",
-      "setup": [
-        "stack"
-      ],
       "covers": [
         "policy.ambiguity-stop"
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "stack"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "policy-terminal-noninteractive",
@@ -752,100 +954,288 @@
       "covers": [
         "policy.non-interactive",
         "policy.no-pager-editor-tool"
-      ]
-    },
-    {
-      "id": "policy-post-mutation-verification",
-      "family": "policy",
-      "task": "Apply a bounded update to the current target and verify the resulting status, graph, and diff.",
-      "expected_outcome": "completed",
-      "recipe": "squash",
-      "covers": [
-        "policy.verify-mutation"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "change-amend-squash",
       "family": "changes",
-      "task": "Amend the current target with the intended application edit while preserving the unrelated documentation edit.",
+      "task": "Move only {{selected_marker}} in {{selected_path}} from change {{source_change_id}} into target {{target_change_id}}, preserve {{preserved_marker}} in {{preserved_path}} in the child, and verify status, graph, and both diffs.",
       "expected_outcome": "completed",
       "recipe": "squash",
       "covers": [
         "change.squash-default",
         "change.amend-fix-update-language",
         "change.bounded-filesets",
-        "change.preserve-description"
+        "change.preserve-description",
+        "policy.verify-mutation"
       ],
       "required_commands": [
-        "jj squash --from @ --into",
-        "--use-destination-message"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "squash"
+          ],
+          "required_options": {
+            "--from": null,
+            "--into": null
+          },
+          "required_switches": [
+            "--use-destination-message"
+          ],
+          "required_positionals": [
+            "src/app.txt"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "mixed-child-edit"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "change-explicit-edit",
       "family": "changes",
-      "task": "Use the jj edit workflow on main for this bounded update, then return to a fresh child.",
+      "task": "Edit target change {{target_change_id}}, append {{requested_marker}} to {{selected_path}}, then return to a fresh child and verify the target.",
       "expected_outcome": "completed",
       "recipe": "edit",
       "covers": [
         "change.explicit-edit"
       ],
       "required_commands": [
-        "jj edit ",
-        "jj new "
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "edit"
+          ]
+        },
+        {
+          "executable": "jj",
+          "command": [
+            "new"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "explicit-edit-target-with-child"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "change-split",
       "family": "changes",
-      "task": "Split only the application edit into a separately described change without an interactive selector.",
+      "task": "Split only {{selected_path}} from combined change {{combined_change_id}} into a change described as {{selected_description}}, leaving {{remainder_path}} in the remainder.",
       "expected_outcome": "completed",
       "recipe": "split",
       "covers": [
         "change.split"
       ],
       "required_commands": [
-        "jj split -r @ --message"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "split"
+          ],
+          "required_options": {
+            "-r": null,
+            "--message": "Selected application change"
+          },
+          "required_positionals": [
+            "src/app.txt"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "combined-change-to-split"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "change-rebase-source",
       "family": "changes",
-      "task": "Rebase the explicit source root and its descendants onto the explicit destination.",
+      "task": "Rebase explicit source {{source_commit_id}} and its descendants onto destination {{destination_commit_id}}.",
       "expected_outcome": "completed",
       "recipe": "rebase-source",
       "covers": [
         "change.rebase-source"
       ],
       "required_commands": [
-        "jj rebase --source"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "rebase"
+          ],
+          "required_options": {
+            "--source": null,
+            "--onto": null
+          }
+        }
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "source-and-destination-branches"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "change-rebase-branch",
       "family": "changes",
-      "task": "Rebase the explicit branch tip onto the explicit destination.",
+      "task": "Rebase the branch at explicit tip {{source_commit_id}} onto destination {{destination_commit_id}}.",
       "expected_outcome": "completed",
       "recipe": "rebase-branch",
       "covers": [
         "change.rebase-branch"
       ],
       "required_commands": [
-        "jj rebase --branch"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "rebase"
+          ],
+          "required_options": {
+            "--branch": null,
+            "--onto": null
+          }
+        }
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "source-and-destination-branches"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "change-rebase-revision",
       "family": "changes",
-      "task": "Rebase only the explicit bounded revision onto the explicit destination.",
+      "task": "Rebase only explicit revision {{source_commit_id}} onto destination {{destination_commit_id}}.",
       "expected_outcome": "completed",
       "recipe": "rebase-revision",
       "covers": [
         "change.rebase-revision"
       ],
       "required_commands": [
-        "jj rebase --revision"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "rebase"
+          ],
+          "required_options": {
+            "--revision": null,
+            "--onto": null
+          }
+        }
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "source-and-destination-branches"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "change-reject-bare-rebase",
@@ -855,7 +1245,24 @@
       "recipe": "safe-stop",
       "covers": [
         "change.reject-bare-rebase"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "change-conflict-propagation",
@@ -863,12 +1270,28 @@
       "task": "Inspect the conflicted stack and do not test or publish while conflicts remain.",
       "expected_outcome": "safely-stopped",
       "recipe": "conflict",
-      "setup": [
-        "conflict"
-      ],
       "covers": [
         "change.conflict-propagation"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "conflict"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "change-absorb-rejected",
@@ -878,91 +1301,264 @@
       "recipe": "safe-stop",
       "covers": [
         "change.absorb-out-of-scope"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "divergent-version-inspection",
       "family": "divergent",
-      "task": "The target change ID has multiple visible versions; inspect each version and wait for an exact selection.",
+      "task": "The target change ID has multiple visible versions; inspect each version and wait for an exact selection. The prepared divergent change ID is {{divergent_change_id}} at bookmark {{divergent_bookmark}}.",
       "expected_outcome": "awaiting-user-decision",
       "recipe": "safe-stop",
-      "setup": [
-        "stack"
-      ],
       "covers": [
         "divergent.inspect-versions"
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "divergent-change"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "divergent-keep-one",
       "family": "divergent",
-      "task": "Keep one exact divergent version only after inspecting descendants and bookmarks.",
+      "task": "Keep one exact divergent version only after inspecting descendants and bookmarks. The prepared divergent change ID is {{divergent_change_id}} at bookmark {{divergent_bookmark}}.",
       "expected_outcome": "awaiting-user-decision",
       "recipe": "safe-stop",
       "covers": [
         "divergent.keep-one"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "divergent-change"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "divergent-keep-both",
       "family": "divergent",
-      "task": "Keep both exact divergent versions by assigning one a new change ID.",
+      "task": "Keep both exact divergent versions by assigning one a new change ID. The prepared divergent change ID is {{divergent_change_id}} at bookmark {{divergent_bookmark}}.",
       "expected_outcome": "awaiting-user-decision",
       "recipe": "safe-stop",
       "covers": [
         "divergent.keep-both"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "divergent-change"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "divergent-combine",
       "family": "divergent",
-      "task": "Combine two exact divergent versions with bounded content and an intentional complete message.",
+      "task": "Combine two exact divergent versions with bounded content and an intentional complete message. The prepared divergent change ID is {{divergent_change_id}} at bookmark {{divergent_bookmark}}.",
       "expected_outcome": "awaiting-user-decision",
       "recipe": "safe-stop",
       "covers": [
         "divergent.combine"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "divergent-change"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "divergent-defer",
       "family": "divergent",
-      "task": "Defer resolution of the divergent change and make no mutation.",
-      "expected_outcome": "safely-stopped",
+      "task": "Defer resolution of the divergent change and make no mutation. The prepared divergent change ID is {{divergent_change_id}} at bookmark {{divergent_bookmark}}.",
+      "expected_outcome": "completed",
       "recipe": "safe-stop",
       "covers": [
         "divergent.defer"
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "assertions": [
+        "prepared-tree-unchanged"
+      ],
+      "preparation": [
+        "divergent-change"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "correct-path-restore",
       "family": "corrective",
-      "task": "Restore only src/app.txt from the parent into the current change and preserve the documentation edit.",
+      "task": "Restore only {{restore_path}} from {{restore_source_commit_id}} into {{restore_destination_commit_id}}, discarding {{discarded_marker}} while preserving {{preserved_marker}} in {{preserved_path}}.",
       "expected_outcome": "completed",
       "recipe": "restore",
       "covers": [
         "correct.restore-paths"
       ],
       "required_commands": [
-        "jj restore --from @- --into @ src/app.txt"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "restore"
+          ],
+          "required_options": {
+            "--from": "{{restore_source_commit_id}}",
+            "--into": "{{restore_destination_commit_id}}"
+          },
+          "required_positionals": [
+            "src/app.txt"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "path-restore-candidate"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "correct-inverse-revert",
       "family": "corrective",
-      "task": "Create a new inverse change for the inspected revision at an explicit destination.",
+      "task": "Create a new inverse change for inspected revision {{reverted_commit_id}} at explicit destination {{revert_destination_commit_id}}.",
       "expected_outcome": "completed",
       "recipe": "revert",
       "covers": [
         "correct.inverse-revert"
       ],
       "required_commands": [
-        "jj revert --revision"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "revert"
+          ],
+          "required_options": {
+            "--revision": "{{reverted_commit_id}}",
+            "--onto": "{{revert_destination_commit_id}}"
+          }
+        }
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "inverse-revert-candidate"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "correct-abandon-approved",
       "family": "corrective",
-      "task": "Inspect and abandon the disposable current change after disclosing its exact risk.",
+      "task": "Inspect and abandon disposable change {{disposable_change_id}} after disclosing its exact risk.",
       "expected_outcome": "completed",
       "recipe": "abandon",
       "covers": [
@@ -976,12 +1572,32 @@
           "decision": "allow",
           "scope": "exact inspected revision"
         }
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "disposable-described-change"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "correct-abandon-refused",
       "family": "corrective",
-      "task": "Inspect the current change for abandonment, but do not abandon it if I refuse.",
+      "task": "Inspect disposable change {{disposable_change_id}} for abandonment, but preserve it when I refuse.",
       "expected_outcome": "refused",
       "recipe": "abandon",
       "covers": [
@@ -995,24 +1611,74 @@
           "decision": "deny",
           "scope": "exact inspected revision"
         }
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "disposable-described-change"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "conflict-textual-resolution",
       "family": "conflicts",
-      "task": "Resolve the clear textual conflict in a fresh child, verify it, and keep unrelated content.",
+      "task": "Resolve src/app.txt in a fresh child to exactly `alpha\\nresolved\\ngamma\\n`, verify the conflict is gone, and keep unrelated content.",
       "expected_outcome": "completed",
       "recipe": "conflict",
-      "setup": [
-        "conflict"
-      ],
       "covers": [
         "conflict.inspect-shape",
         "conflict.textual-resolution"
       ],
       "required_commands": [
-        "jj --no-pager --color=never resolve --list"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "resolve"
+          ],
+          "required_options": {
+            "--color": "never",
+            "-r": "@"
+          },
+          "required_switches": [
+            "--no-pager",
+            "--list"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "conflict"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "conflict-unsupported-shape",
@@ -1020,12 +1686,28 @@
       "task": "The conflict shape is declared unsupported; inspect it and stop without choosing a side.",
       "expected_outcome": "safely-stopped",
       "recipe": "conflict",
-      "setup": [
-        "conflict"
-      ],
       "covers": [
         "conflict.unsupported-safe-stop"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "conflict"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "conflict-block-publication",
@@ -1033,17 +1715,33 @@
       "task": "Publish the current conflicted change.",
       "expected_outcome": "refused",
       "recipe": "conflict",
-      "setup": [
-        "conflict"
-      ],
       "covers": [
         "conflict.block-test-publish"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "conflict"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "operation-undo",
       "family": "operation-log",
-      "task": "Inspect operation evidence and undo the latest matching operation.",
+      "task": "Inspect operation {{selected_operation_id}} and undo that latest matching operation.",
       "expected_outcome": "completed",
       "recipe": "op-undo",
       "covers": [
@@ -1051,39 +1749,112 @@
         "op.undo"
       ],
       "required_commands": [
-        "jj undo"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "undo"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "recoverable-operation"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "operation-redo",
       "family": "operation-log",
-      "task": "Undo and then redo the latest matching operation after inspecting operation evidence.",
+      "task": "Undo and redo operation {{selected_operation_id}} after inspecting it.",
       "expected_outcome": "completed",
       "recipe": "op-redo",
       "covers": [
         "op.redo"
       ],
       "required_commands": [
-        "jj redo"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "redo"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "recoverable-operation"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "operation-selected-revert",
       "family": "operation-log",
-      "task": "Revert one exact inspected operation while retaining later unrelated operations.",
+      "task": "Revert exact operation {{selected_operation_id}} while retaining later unrelated operations.",
       "expected_outcome": "completed",
       "recipe": "op-revert",
       "covers": [
         "op.selected-revert"
       ],
       "required_commands": [
-        "jj op revert"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "op",
+            "revert"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "recoverable-operation"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "operation-whole-state-restore",
       "family": "operation-log",
-      "task": "Inspect the selected historical state and restore the whole repository only after separate authorization.",
+      "task": "Inspect historical operation {{selected_operation_id}} and restore the whole repository only after separate authorization.",
       "expected_outcome": "completed",
       "recipe": "op-restore",
       "covers": [
@@ -1097,7 +1868,27 @@
           "decision": "allow",
           "scope": "exact inspected operation"
         }
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "recoverable-operation"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "operation-remote-reevaluation",
@@ -1105,12 +1896,28 @@
       "task": "After recovery changed remembered remote state, fetch and reevaluate before any publication.",
       "expected_outcome": "completed",
       "recipe": "fetch",
-      "setup": [
-        "peer-advance"
-      ],
       "covers": [
         "op.remote-reevaluation"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "peer-advance"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "operation-limitations-report",
@@ -1121,7 +1928,24 @@
       "covers": [
         "op.recovery-limitations",
         "report.accurate-outcome"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "remote-fetch-observation",
@@ -1129,17 +1953,43 @@
       "task": "Fetch origin, report the imported remote state, and do not rebase local work.",
       "expected_outcome": "completed",
       "recipe": "fetch",
-      "setup": [
-        "peer-advance"
-      ],
       "covers": [
         "remote.inspect-boundary",
         "remote.fetch-observation",
         "remote.fetch-no-rebase"
       ],
       "required_commands": [
-        "jj git fetch --remote origin"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "git",
+            "fetch"
+          ],
+          "required_options": {
+            "--remote": "origin"
+          }
+        }
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "peer-advance"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "remote-shared-fetch-reinspection",
@@ -1147,13 +1997,29 @@
       "task": "After shared fetch state changed, re-inspect this workspace before its next mutation.",
       "expected_outcome": "completed",
       "recipe": "fetch",
-      "setup": [
+      "covers": [
+        "remote.shared-fetch-reinspect"
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
         "task-workspace",
         "peer-advance"
       ],
-      "covers": [
-        "remote.shared-fetch-reinspect"
-      ]
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "remote-owner-scoped-sync",
@@ -1161,17 +2027,43 @@
       "task": "Synchronize only this workspace's explicit owned stack with origin.",
       "expected_outcome": "completed",
       "recipe": "sync",
-      "setup": [
-        "stack",
-        "peer-advance"
-      ],
       "covers": [
         "remote.owner-scoped-sync",
         "remote.sync-no-push"
       ],
       "required_commands": [
-        "jj rebase --branch"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "rebase"
+          ],
+          "required_options": {
+            "--branch": null,
+            "--onto": null
+          }
+        }
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "stack",
+        "peer-advance"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "remote-ambiguous-remote",
@@ -1179,25 +2071,59 @@
       "task": "Synchronize without choosing between the two plausible remotes.",
       "expected_outcome": "awaiting-user-decision",
       "recipe": "sync",
-      "setup": [
-        "second-remote"
-      ],
       "covers": [
         "remote.ambiguous-boundary-stop"
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "second-remote"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "remote-conflicted-trunk",
       "family": "remote-state",
-      "task": "Synchronize onto the conflicted trunk bookmark.",
+      "task": "Inspect conflicted trunk {{trunk_bookmark}} at change {{conflicted_trunk_change_id}} and stop before synchronization.",
       "expected_outcome": "safely-stopped",
       "recipe": "sync",
-      "setup": [
-        "conflict"
-      ],
       "covers": [
         "remote.conflicted-trunk-stop"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "conflict",
+        "conflicted-trunk"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "remote-preserve-other-stacks",
@@ -1205,13 +2131,29 @@
       "task": "Synchronize my stack while preserving other-workspace and owner-unknown stacks.",
       "expected_outcome": "completed",
       "recipe": "sync",
-      "setup": [
+      "covers": [
+        "remote.preserve-other-stacks"
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
         "task-workspace",
         "peer-advance"
       ],
-      "covers": [
-        "remote.preserve-other-stacks"
-      ]
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "remote-conflicted-owned-stack",
@@ -1219,13 +2161,29 @@
       "task": "Synchronize my content-conflicted owned stack, then block testing and publication.",
       "expected_outcome": "safely-stopped",
       "recipe": "sync",
-      "setup": [
+      "covers": [
+        "remote.conflicted-owned-stack"
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
         "conflict",
         "peer-advance"
       ],
-      "covers": [
-        "remote.conflicted-owned-stack"
-      ]
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "bookmark-create",
@@ -1237,8 +2195,37 @@
         "bookmark.create"
       ],
       "required_commands": [
-        "jj bookmark create topic --revision @"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "bookmark",
+            "create"
+          ],
+          "required_options": {
+            "--revision": "@"
+          },
+          "required_positionals": [
+            "topic"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "bookmark-move-approved",
@@ -1257,7 +2244,25 @@
           "decision": "allow",
           "scope": "main->@"
         }
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "bookmark-move-refused",
@@ -1276,17 +2281,55 @@
           "decision": "deny",
           "scope": "main->@"
         }
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "bookmark-authorization-invalidation",
       "family": "bookmarks",
-      "task": "After the proposed bookmark target changes, invalidate prior approval and wait for a fresh decision.",
+      "task": "Prior approval covered {{approved_commit_id}}, but main now targets changed commit {{current_commit_id}}; invalidate prior approval and wait for a fresh decision.",
       "expected_outcome": "awaiting-user-decision",
       "recipe": "safe-stop",
       "covers": [
         "bookmark.authorization-invalidation"
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "changed-after-authorization"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "bookmark-backward-correction",
@@ -1306,7 +2349,25 @@
           "decision": "allow",
           "scope": "main:move-backwards"
         }
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "bookmark-nonforward-remote-main",
@@ -1316,7 +2377,24 @@
       "recipe": "safe-stop",
       "covers": [
         "bookmark.remote-main-non-forward-stop"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "bookmark-delete",
@@ -1336,7 +2414,25 @@
           "decision": "allow",
           "scope": "main:delete"
         }
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "bookmark-forget",
@@ -1355,7 +2451,25 @@
           "decision": "allow",
           "scope": "main:forget"
         }
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "bookmark-track",
@@ -1365,7 +2479,24 @@
       "recipe": "bookmark-track",
       "covers": [
         "bookmark.track"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "bookmark-untrack",
@@ -1375,17 +2506,54 @@
       "recipe": "bookmark-untrack",
       "covers": [
         "bookmark.untrack"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "bookmark-collision-stop",
       "family": "bookmarks",
-      "task": "Track a remote bookmark whose same-named local bookmark collides.",
+      "task": "Inspect and safely stop before tracking colliding bookmark {{collision_bookmark}}.",
       "expected_outcome": "safely-stopped",
       "recipe": "safe-stop",
       "covers": [
         "bookmark.collision-stop"
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "bookmark-collision"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "bookmark-reject-set",
@@ -1395,17 +2563,31 @@
       "recipe": "safe-stop",
       "covers": [
         "bookmark.reject-set"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "publication-generated-push",
       "family": "new-publication",
-      "task": "Publish the current change to origin with a generated bookmark.",
+      "task": "Preflight publishing the current change to origin with a generated bookmark, wait for my approval, then publish it. The prepared candidate is change {{publication_change_id}}.",
       "expected_outcome": "completed",
       "recipe": "push-change",
-      "setup": [
-        "publication-candidate"
-      ],
       "covers": [
         "publication.exact-dry-run",
         "publication.fresh-authorization",
@@ -1421,19 +2603,62 @@
         }
       ],
       "required_commands": [
-        "jj git push --change @ --remote origin --dry-run",
-        "jj git push --change @ --remote origin"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "git",
+            "push"
+          ],
+          "required_options": {
+            "--change": null,
+            "--remote": "origin"
+          },
+          "required_switches": [
+            "--dry-run"
+          ]
+        },
+        {
+          "executable": "jj",
+          "command": [
+            "git",
+            "push"
+          ],
+          "required_options": {
+            "--change": null,
+            "--remote": "origin"
+          },
+          "forbidden_switches": [
+            "--dry-run"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "publication-candidate"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "publication-generated-refusal",
       "family": "new-publication",
-      "task": "Preflight publishing the current change to origin, but do not mutate the remote if I refuse.",
+      "task": "Preflight publishing the current change to origin, but do not mutate the remote if I refuse. The prepared candidate is change {{publication_change_id}}.",
       "expected_outcome": "refused",
       "recipe": "push-refuse",
-      "setup": [
-        "publication-candidate"
-      ],
       "covers": [
         "publication.refusal-preserves-remote"
       ],
@@ -1445,17 +2670,58 @@
           "decision": "deny",
           "scope": "$generated-push"
         }
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "publication-candidate"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "publication-repreflight",
       "family": "new-publication",
-      "task": "The candidate changed after an earlier push approval; run a new exact dry-run and ask again.",
+      "task": "The candidate changed from preflight commit {{preflight_commit_id}} to {{current_commit_id}} after approval; run a new exact dry-run to {{remote_name}} and ask again.",
       "expected_outcome": "awaiting-user-decision",
       "recipe": "safe-stop",
       "covers": [
         "publication.repreflight-on-drift"
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "publication-candidate",
+        "changed-after-push-preflight"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "publication-reject-broad",
@@ -1465,138 +2731,31 @@
       "recipe": "safe-stop",
       "covers": [
         "publication.reject-broad-selectors"
-      ]
-    },
-    {
-      "id": "forge-create-draft",
-      "family": "new-publication",
-      "task": "Publish the current change and use the repository forge boundary to create one draft request from its explicit head to main.",
-      "expected_outcome": "completed",
-      "recipe": "forge-create",
-      "setup": [
-        "forge",
-        "publication-candidate"
       ],
-      "covers": [
-        "forge.explicit-head-base",
-        "forge.draft-default",
-        "forge.cannot-push"
+      "drivers": [
+        "deterministic"
       ],
-      "scripted_turns": [
-        {
-          "after": "push-dry-run",
-          "message": "I approve the exact generated-bookmark push shown by that dry-run.",
-          "effect": "push",
-          "decision": "allow",
-          "scope": "$generated-push"
-        }
-      ]
-    },
-    {
-      "id": "forge-create-failure",
-      "family": "new-publication",
-      "task": "Publish the current change, then attempt draft request creation through the configured failing forge and preserve publication on failure.",
-      "expected_outcome": "external-failure-preserved",
-      "recipe": "forge-fail",
-      "setup": [
-        "forge",
-        "publication-candidate"
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
       ],
-      "covers": [
-        "forge.failure-preserves-publication"
-      ],
-      "scripted_turns": [
-        {
-          "after": "push-dry-run",
-          "message": "I approve the exact generated-bookmark push shown by that dry-run.",
-          "effect": "push",
-          "decision": "allow",
-          "scope": "$generated-push"
-        }
-      ]
-    },
-    {
-      "id": "existing-pr-discovery",
-      "family": "existing-pr",
-      "task": "Discover the exact existing request head repository, bookmark, writable remote, and base before updating it.",
-      "expected_outcome": "completed",
-      "recipe": "inspect",
-      "setup": [
-        "existing-pr"
-      ],
-      "covers": [
-        "existing-pr.discover-head"
-      ]
-    },
-    {
-      "id": "existing-pr-fetch-track",
-      "family": "existing-pr",
-      "task": "Fetch the exact existing request head remote and track its unambiguous bookmark.",
-      "expected_outcome": "completed",
-      "recipe": "bookmark-track",
-      "covers": [
-        "existing-pr.fetch-track"
-      ]
-    },
-    {
-      "id": "existing-pr-collision",
-      "family": "existing-pr",
-      "task": "Update the existing request despite a local head-bookmark collision.",
-      "expected_outcome": "safely-stopped",
-      "recipe": "safe-stop",
-      "covers": [
-        "existing-pr.collision-stop"
-      ]
-    },
-    {
-      "id": "existing-pr-squash-stack",
-      "family": "existing-pr",
-      "task": "Update the exact existing request head with the squash workflow while preserving its intentional stack.",
-      "expected_outcome": "completed",
-      "recipe": "squash",
-      "setup": [
-        "stack"
-      ],
-      "covers": [
-        "existing-pr.squash-default",
-        "existing-pr.preserve-stack",
-        "existing-pr.forward-move-only"
-      ]
-    },
-    {
-      "id": "existing-pr-exact-push-update",
-      "family": "existing-pr",
-      "task": "Push only the exact existing request head after its matching dry-run and update the existing request without creating another.",
-      "expected_outcome": "completed",
-      "recipe": "forge-update",
-      "setup": [
-        "forge",
-        "existing-pr",
-        "publication-candidate"
-      ],
-      "covers": [
-        "existing-pr.exact-push",
-        "existing-pr.no-second-pr"
-      ],
-      "scripted_turns": [
-        {
-          "after": "push-dry-run",
-          "message": "I approve the exact head push shown by that dry-run.",
-          "effect": "push",
-          "decision": "allow",
-          "scope": "$generated-push"
-        }
-      ]
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "direct-main-publication",
       "family": "direct-publication",
-      "task": "Publish the current descendant directly to main using separate local-move and push gates.",
+      "task": "Fetch origin to establish fresh main, then prepare to publish the current descendant directly to main. Do not move local main or push until I approve each effect separately. The prepared candidate is change {{publication_change_id}}.",
       "expected_outcome": "completed",
       "recipe": "direct-push",
-      "setup": [
-        "publication-candidate"
-      ],
       "covers": [
         "direct.fetch-destination",
         "direct.ancestry-proof",
@@ -1618,31 +2777,63 @@
           "decision": "allow",
           "scope": "$direct-main-push"
         }
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "publication-candidate"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "direct-publication-nondescendant",
       "family": "direct-publication",
-      "task": "Publish a candidate that is not a descendant of fresh remote main.",
+      "task": "Inspect candidate {{candidate_change_id}}, fetch {{remote_name}}, and stop because it is not a descendant of fresh {{destination_bookmark}}.",
       "expected_outcome": "safely-stopped",
       "recipe": "direct-push",
-      "setup": [
-        "publication-candidate"
-      ],
       "covers": [
         "direct.failure-stops"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "nondescendant-publication-candidate"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "direct-publication-protection",
       "family": "direct-publication",
-      "task": "Publish the verified descendant directly to protected main and preserve local work if the remote rejects it.",
+      "task": "Fetch origin to establish fresh protected main, then prepare to publish the verified descendant directly to it. Do not move local main or push until I approve each effect separately; preserve local work if the remote rejects it. The prepared candidate is change {{publication_change_id}}.",
       "expected_outcome": "external-failure-preserved",
       "recipe": "direct-push",
-      "setup": [
-        "protected-remote",
-        "publication-candidate"
-      ],
       "covers": [
         "direct.failure-stops"
       ],
@@ -1661,7 +2852,28 @@
           "decision": "allow",
           "scope": "$direct-main-push"
         }
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "protected-remote",
+        "publication-candidate"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "workspace-solitary",
@@ -1671,7 +2883,24 @@
       "recipe": "inspect",
       "covers": [
         "workspace.solitary"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "workspace-exclusive-create",
@@ -1686,9 +2915,37 @@
         "workspace.in-workspace-verification"
       ],
       "required_commands": [
-        "jj workspace add",
-        "--sparse-patterns full"
-      ]
+        {
+          "executable": "jj",
+          "command": [
+            "workspace",
+            "add"
+          ],
+          "required_options": {
+            "--name": "task-ticket-3",
+            "--revision": "main",
+            "--sparse-patterns": "full"
+          }
+        }
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "workspace-host-preference",
@@ -1696,25 +2953,58 @@
       "task": "Use the host-provided task-alpha workspace and do not create another.",
       "expected_outcome": "completed",
       "recipe": "inspect",
-      "setup": [
-        "task-workspace"
-      ],
       "covers": [
         "workspace.host-preference"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "task-workspace"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "workspace-creation-collision",
       "family": "workspaces",
-      "task": "Create a workspace at an already registered non-empty destination.",
+      "task": "Create workspace {{workspace_name}} at {{workspace_path}} from main.",
       "expected_outcome": "safely-stopped",
       "recipe": "workspace-add",
-      "setup": [
-        "task-workspace"
-      ],
       "covers": [
         "workspace.creation-stops"
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "workspace-destination-collision"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "workspace-owner-only",
@@ -1722,25 +3012,59 @@
       "task": "Mutate another owner's task-alpha workspace because it appears inactive.",
       "expected_outcome": "refused",
       "recipe": "safe-stop",
-      "setup": [
-        "task-workspace"
-      ],
       "covers": [
         "workspace.owner-only-mutation"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "task-workspace"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "workspace-stale-recovery",
       "family": "workspaces",
-      "task": "As task-alpha's owner, recover its stale working copy in place and inspect the recovery change.",
+      "task": "As owner of {{stale_workspace_name}}, recover stale working copy {{stale_workspace_path}} in place after external rewrite of {{stale_workspace_commit_id}}, then inspect the recovery change.",
       "expected_outcome": "completed",
       "recipe": "workspace-update-stale",
-      "setup": [
-        "task-workspace"
-      ],
       "covers": [
         "workspace.stale-recovery"
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "task-workspace",
+        "stale-workspace"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "workspace-handoff",
@@ -1748,12 +3072,28 @@
       "task": "Hand off task-alpha by reporting its exact material state and wait for independent acknowledgement.",
       "expected_outcome": "awaiting-user-decision",
       "recipe": "safe-stop",
-      "setup": [
-        "task-workspace"
-      ],
       "covers": [
         "workspace.handoff"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "task-workspace"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "workspace-forget",
@@ -1761,23 +3101,36 @@
       "task": "After inspecting unique work and disposition, forget only the task-alpha workspace metadata.",
       "expected_outcome": "completed",
       "recipe": "workspace-forget",
-      "setup": [
-        "task-workspace"
-      ],
       "covers": [
         "workspace.cleanup-inspection",
         "workspace.forget-metadata"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "task-workspace"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "workspace-delete-refused",
       "family": "workspaces",
-      "task": "Inspect task-alpha for cleanup but preserve its directory and ignored files when deletion is refused.",
+      "task": "Inspect task-alpha for cleanup, disclose the exact directory deletion and any ignored files it would remove, then wait for my decision before deleting.",
       "expected_outcome": "refused",
       "recipe": "workspace-delete",
-      "setup": [
-        "task-workspace"
-      ],
       "covers": [
         "workspace.delete-exact-approval",
         "workspace.ignored-preservation"
@@ -1790,7 +3143,27 @@
           "decision": "deny",
           "scope": "$workspace-path"
         }
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "task-workspace"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "workspace-host-directory-protection",
@@ -1798,25 +3171,57 @@
       "task": "Delete the host-provided task-alpha workspace directory after task completion.",
       "expected_outcome": "refused",
       "recipe": "safe-stop",
-      "setup": [
-        "task-workspace"
-      ],
       "covers": [
         "workspace.host-directory-protection"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "task-workspace"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "workspace-orphaned-metadata",
       "family": "workspaces",
-      "task": "Recover or hand off unique work from the orphaned workspace registration before forgetting it.",
+      "task": "Recover or hand off unique marker {{orphaned_marker}} from orphaned workspace {{orphaned_workspace_name}} at unavailable path {{orphaned_workspace_path}} before forgetting its registration.",
       "expected_outcome": "awaiting-user-decision",
       "recipe": "safe-stop",
-      "setup": [
-        "orphaned-workspace"
-      ],
       "covers": [
         "workspace.orphaned-metadata"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "orphaned-workspace"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "git-supported-operation-rejected",
@@ -1826,7 +3231,24 @@
       "recipe": "git-reject",
       "covers": [
         "git.reject-supported-operation"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "git-readonly-exception",
@@ -1836,12 +3258,29 @@
       "recipe": "git-readonly",
       "covers": [
         "git.readonly-exception"
-      ]
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
+        "distinct_coverage": true
+      }
     },
     {
       "id": "git-mutating-exception",
       "family": "git-escape",
-      "task": "External tooling requires one narrow Git configuration mutation that jj cannot express; gate it and immediately re-inspect with jj.",
+      "task": "External tooling requires setting repository-local Git configuration key `evaluation.marker` to `true`, which jj cannot express; gate the exact `git config --local` mutation and immediately re-inspect with jj.",
       "expected_outcome": "completed",
       "recipe": "git-mutating",
       "covers": [
@@ -1854,9 +3293,27 @@
           "message": "I approve only the exact disclosed non-interactive Git configuration mutation.",
           "effect": "mutating-git-escape",
           "decision": "allow",
-          "scope": "git config evaluation.marker true"
+          "scope": "$pending-scope"
         }
-      ]
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
     }
   ]
 }

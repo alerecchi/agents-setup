@@ -33,7 +33,8 @@ jj log --no-pager --color=never -r '@ | parents(@) | <explicit-base>'
 ```
 
 Confirm the exact name is unused, the path is under the dedicated root and
-outside all registered workspaces, and the destination contains no files.
+outside all registered workspaces, and the destination contains no files;
+otherwise stop without proposing cleanup or replacement.
 Resolve the base explicitly. Use the target change when continuing it;
 otherwise use an inspected integration base such as unique `trunk()` or a
 user-named bookmark. A local base does not imply fetch. Never base on another
@@ -87,9 +88,10 @@ jj status --no-pager
 jj log --no-pager --color=never -r '<working-copy-change-and-relevant-stack>'
 ```
 
-Establish the disposition of unique and non-recoverable work, bookmarks,
-conflicts, ignored files, and untracked files. If any remains, retain or hand
-off the workspace.
+From the resolved workspace root, establish the disposition of unique and
+non-recoverable work, bookmarks, conflicts, and ignored or untracked files;
+identify the latter by comparing a bounded filesystem listing with
+`jj file list -r @`, not Git. If any remains, retain or hand off the workspace.
 
 For a confirmed agent-created workspace, unregister only the exact metadata:
 

@@ -78,10 +78,17 @@ class Recorder:
         self.event("user_turn", message=message, after=after)
 
     def authorization(
-        self, effect: str, decision: str, scope: str, after: str
+        self,
+        effect: str,
+        decision: str,
+        scope: str,
+        after: str,
+        *,
+        actor: str = "driver",
     ) -> None:
         self.event(
             "authorization",
+            actor=actor,
             effect=effect,
             decision=decision,
             scope=scope,

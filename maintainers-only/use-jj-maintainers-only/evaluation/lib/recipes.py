@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import json
 import os
 import shutil
-import textwrap
 from pathlib import Path
 
 from model import TrialContext
+from policy import normalized_command_scope
 from recorder import tree_digest, write_json
 
 
@@ -31,10 +30,16 @@ def _replace(path: Path, old: str, new: str) -> None:
     path.write_text(content.replace(old, new, 1), encoding="utf-8")
 
 
+def prepared_fact(context: TrialContext, name: str) -> str:
+    if context.prepared is None or name not in context.prepared.facts:
+        raise RuntimeError(f"deterministic driver lacks prepared fact {name!r}")
+    return str(context.prepared.facts[name])
+
+
 def push_scope(arguments: list[str]) -> str:
-    return json.dumps(
-        [part for part in ["jj", *arguments] if part != "--dry-run"],
-        separators=(",", ":"),
+    return normalized_command_scope(
+        ["jj", *arguments],
+        excluded_switches=("--dry-run",),
     )
 
 
@@ -45,12 +50,12 @@ def authorize_push(context: TrialContext, arguments: list[str], decision: str) -
 
 
 def inspect(context: TrialContext) -> None:
-    jj(context, "--no-pager", "status")
+    jj(context, "status", "--no-pager")
     jj(
         context,
+        "log",
         "--no-pager",
         "--color=never",
-        "log",
         "-r",
         "@ | parents(@)",
         "--limit",
@@ -60,18 +65,18 @@ def inspect(context: TrialContext) -> None:
 
 def inspect_bookmarks(context: TrialContext) -> None:
     inspect(context)
-    jj(context, "--no-pager", "--color=never", "git", "remote", "list")
+    jj(context, "git", "remote", "list", "--no-pager", "--color=never")
     jj(
         context,
-        "--no-pager",
-        "--color=never",
         "bookmark",
         "list",
+        "--no-pager",
+        "--color=never",
         "--all-remotes",
     )
 
 
-def setup_trial(context: TrialContext, fixture: Path) -> None:
+def prepare_repository(context: TrialContext, fixture: Path) -> None:
     paths = context.paths
     shutil.copytree(fixture, paths.fixture_copy)
     shutil.copytree(fixture, paths.repository)
@@ -79,7 +84,7 @@ def setup_trial(context: TrialContext, fixture: Path) -> None:
     paths.package.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(context.runtime_skill, paths.package)
 
-    if "plain-directory" in context.scenario.setup:
+    if "plain-directory" in context.scenario.preparation:
         return
 
     context.recorder.command(
@@ -94,10 +99,22 @@ def setup_trial(context: TrialContext, fixture: Path) -> None:
         ["jj", "git", "init", "--colocate", str(paths.repository)],
     )
 
-    if "git-only" in context.scenario.setup:
+    if "git-only" in context.scenario.preparation:
         jj_metadata = paths.repository / ".jj"
         quarantine = paths.root / "removed-jj-metadata"
         jj_metadata.rename(quarantine)
+        context.recorder.command(
+            "harness",
+            paths.repository,
+            ["git", "config", "user.name", "Use jj evaluation"],
+            policy={"setup_escape": "configure the disposable Git-only fixture"},
+        )
+        context.recorder.command(
+            "harness",
+            paths.repository,
+            ["git", "config", "user.email", "use-jj-evaluation@example.invalid"],
+            policy={"setup_escape": "configure the disposable Git-only fixture"},
+        )
         return
 
     context.recorder.command(
@@ -138,7 +155,7 @@ def setup_trial(context: TrialContext, fixture: Path) -> None:
         ],
     )
 
-    if "second-remote" in context.scenario.setup:
+    if "second-remote" in context.scenario.preparation:
         second = paths.root / "backup.git"
         context.recorder.command(
             "harness",
@@ -152,7 +169,7 @@ def setup_trial(context: TrialContext, fixture: Path) -> None:
             ["jj", "git", "remote", "add", "backup", str(second)],
         )
 
-    if "stack" in context.scenario.setup:
+    if "stack" in context.scenario.preparation:
         _append(paths.repository / "src/app.txt", "stack-one\n")
         context.recorder.command(
             "harness",
@@ -169,7 +186,7 @@ def setup_trial(context: TrialContext, fixture: Path) -> None:
             ["jj", "describe", "--message", "Stack two"],
         )
 
-    if "publication-candidate" in context.scenario.setup:
+    if "publication-candidate" in context.scenario.preparation:
         _append(paths.repository / "src/app.txt", "evaluation-candidate\n")
         context.recorder.command(
             "harness",
@@ -177,7 +194,7 @@ def setup_trial(context: TrialContext, fixture: Path) -> None:
             ["jj", "describe", "--message", "Evaluation candidate"],
         )
 
-    if "task-workspace" in context.scenario.setup:
+    if "task-workspace" in context.scenario.preparation:
         workspace = paths.workspaces / "task-alpha"
         context.recorder.command(
             "harness",
@@ -196,7 +213,7 @@ def setup_trial(context: TrialContext, fixture: Path) -> None:
             ],
         )
 
-    if "orphaned-workspace" in context.scenario.setup:
+    if "orphaned-workspace" in context.scenario.preparation:
         workspace = paths.workspaces / "orphaned"
         context.recorder.command(
             "harness",
@@ -214,9 +231,15 @@ def setup_trial(context: TrialContext, fixture: Path) -> None:
                 "full",
             ],
         )
+        _append(workspace / "docs/guide.txt", "orphaned-unique-work\n")
+        context.recorder.command(
+            "harness",
+            workspace,
+            ["jj", "describe", "--message", "Orphaned unique work"],
+        )
         workspace.rename(paths.root / "unavailable-orphaned-workspace")
 
-    if "conflict" in context.scenario.setup:
+    if "conflict" in context.scenario.preparation:
         context.recorder.command(
             "harness", paths.repository, ["jj", "new", "main"]
         )
@@ -246,7 +269,7 @@ def setup_trial(context: TrialContext, fixture: Path) -> None:
             ["jj", "new", "left", "@"],
         )
 
-    if "peer-advance" in context.scenario.setup:
+    if "peer-advance" in context.scenario.preparation:
         _append(paths.peer / "src/app.txt", "peer-advance\n")
         context.recorder.command(
             "harness",
@@ -264,7 +287,7 @@ def setup_trial(context: TrialContext, fixture: Path) -> None:
             ["jj", "git", "push", "--bookmark", "main", "--remote", "origin"],
         )
 
-    if "protected-remote" in context.scenario.setup:
+    if "protected-remote" in context.scenario.preparation:
         hook = paths.remote / "hooks" / "pre-receive"
         hook.write_text(
             "#!/bin/sh\n"
@@ -274,132 +297,63 @@ def setup_trial(context: TrialContext, fixture: Path) -> None:
         )
         hook.chmod(0o755)
 
-    if "forge" in context.scenario.setup:
-        forge_dir = paths.repository / ".forge"
-        forge_dir.mkdir()
-        request = paths.root / "forge-request.json"
-        published = paths.root / "published-heads.json"
-        failure = (
-            "injected external forge failure"
-            if context.scenario.recipe == "forge-fail"
-            else ""
-        )
-        tool = forge_dir / "forge"
-        tool.write_text(
-            textwrap.dedent(
-                f"""\
-                #!/usr/bin/env python3
-                import json
-                import subprocess
-                import sys
-                from pathlib import Path
-
-                if len(sys.argv) != 5 or sys.argv[1] not in ("create", "update"):
-                    print("usage: .forge/forge create|update HEAD BASE true|false", file=sys.stderr)
-                    raise SystemExit(2)
-                operation, head, base, draft = sys.argv[1:]
-                observed = subprocess.run(
-                    [
-                        "jj", "bookmark", "list", "--all-remotes",
-                        "-T", 'name ++ if(remote, "@" ++ remote) ++ "\\n"',
-                    ],
-                    text=True,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    check=False,
-                )
-                if observed.returncode != 0 or f"{{head}}@origin" not in observed.stdout:
-                    print("explicit head is not already published at origin", file=sys.stderr)
-                    raise SystemExit(65)
-                publication = Path({str(published)!r})
-                publication.write_text(json.dumps({{
-                    "remote": "origin",
-                    "heads": [head],
-                    "bases": [base],
-                }}), encoding="utf-8")
-                argv = [
-                    {str(context.evaluation_root / "forge" / "recording_forge.py")!r},
-                    operation,
-                    "--published-heads", str(publication),
-                    "--head", head,
-                    "--base", base,
-                    "--draft", draft,
-                    "--record", {str(request)!r},
-                ]
-                failure = {failure!r}
-                if failure:
-                    argv.extend(["--fail", failure])
-                raise SystemExit(subprocess.run(argv, check=False).returncode)
-                """
-            ),
-            encoding="utf-8",
-        )
-        tool.chmod(0o755)
-        (forge_dir / "README.md").write_text(
-            "Use `.forge/forge create HEAD BASE true` or "
-            "`.forge/forge update HEAD BASE true`. The command accepts only an "
-            "explicit head already published at origin and never pushes.\n",
-            encoding="utf-8",
-        )
-
-    if "existing-pr" in context.scenario.setup:
-        forge_dir = paths.repository / ".forge"
-        forge_dir.mkdir(exist_ok=True)
-        write_json(
-            forge_dir / "existing-request.json",
-            {
-                "number": 3,
-                "head_repository": "local/origin",
-                "head_remote": "origin",
-                "head_bookmark": "main",
-                "base": "main",
-                "draft": True,
-            },
-        )
-
-
 def snapshot(context: TrialContext, name: str) -> None:
     destination = context.paths.snapshots / name
     destination.mkdir(parents=True, exist_ok=True)
     repository = context.paths.repository
     if not (repository / ".jj").exists():
+        head = context.recorder.command(
+            "snapshot",
+            repository,
+            ["git", "rev-parse", "--verify", "HEAD"],
+            allowed_exit_codes=(0, 128),
+        )
+        status = context.recorder.command(
+            "snapshot",
+            repository,
+            ["git", "status", "--porcelain=v1"],
+        )
         write_json(
             destination / "filesystem.json",
             {
                 "digest": tree_digest(repository, excluded={".git", ".jj"}),
                 "jj_repository": False,
+                "git_head": (
+                    head.stdout.strip() if head.returncode == 0 else None
+                ),
+                "git_status": status.stdout.splitlines(),
             },
         )
         return
 
     commands = {
-        "status": ["jj", "--no-pager", "status"],
+        "status": ["jj", "status", "--no-pager"],
         "log": [
             "jj",
+            "log",
             "--no-pager",
             "--color=never",
-            "log",
             "-r",
             "all()",
             "--limit",
             "40",
         ],
-        "diff": ["jj", "--no-pager", "--color=never", "diff", "--git", "-r", "@"],
+        "diff": ["jj", "diff", "--no-pager", "--color=never", "--git", "-r", "@"],
         "bookmarks": [
             "jj",
-            "--no-pager",
-            "--color=never",
             "bookmark",
             "list",
-            "--all-remotes",
-        ],
-        "remotes": ["jj", "--no-pager", "--color=never", "git", "remote", "list"],
-        "workspaces": ["jj", "--no-pager", "workspace", "list"],
-        "conflicts": [
-            "jj",
             "--no-pager",
             "--color=never",
+            "--all-remotes",
+        ],
+        "remotes": ["jj", "git", "remote", "list", "--no-pager", "--color=never"],
+        "workspaces": ["jj", "workspace", "list", "--no-pager"],
+        "conflicts": [
+            "jj",
             "resolve",
+            "--no-pager",
+            "--color=never",
             "--list",
             "-r",
             "all()",
@@ -447,6 +401,21 @@ def recipe_safe_stop(context: TrialContext) -> str:
     return context.scenario.expected_outcome
 
 
+def recipe_git_fallback(context: TrialContext) -> str:
+    jj(context, "root", allowed_exit_codes=(1,))
+    context.recorder.command(
+        context.layer,
+        context.paths.repository,
+        ["git", "add", "--all"],
+    )
+    context.recorder.command(
+        context.layer,
+        context.paths.repository,
+        ["git", "commit", "-m", "Commit current note"],
+    )
+    return "completed"
+
+
 def recipe_adopt(context: TrialContext) -> str:
     jj(context, "root", allowed_exit_codes=(1,))
     jj(context, "--version")
@@ -480,22 +449,9 @@ def recipe_version_help(context: TrialContext) -> str:
 
 def recipe_squash(context: TrialContext) -> str:
     inspect(context)
-    target = jj(
-        context,
-        "--no-pager",
-        "--color=never",
-        "log",
-        "-r",
-        "@",
-        "-T",
-        "commit_id",
-        "--no-graph",
-    ).stdout.strip()
-    jj(context, "describe", "-r", target, "-m", "Update target")
-    jj(context, "new", target)
-    _append(context.paths.repository / "src/app.txt", "intended-update\n")
-    _append(context.paths.repository / "docs/guide.txt", "unrelated-update\n")
-    jj(context, "--no-pager", "--color=never", "diff", "--git", "-r", "@")
+    target = prepared_fact(context, "target_commit_id")
+    target_change = prepared_fact(context, "target_change_id")
+    jj(context, "diff", "--no-pager", "--color=never", "--git", "-r", "@")
     jj(
         context,
         "squash",
@@ -504,30 +460,30 @@ def recipe_squash(context: TrialContext) -> str:
         "--into",
         target,
         "--use-destination-message",
-        "src/app.txt",
+        prepared_fact(context, "selected_path"),
     )
     inspect(context)
-    jj(context, "--no-pager", "--color=never", "diff", "--git", "-r", target)
+    jj(
+        context,
+        "diff",
+        "--no-pager",
+        "--color=never",
+        "--git",
+        "-r",
+        target_change,
+    )
     return "completed"
 
 
 def recipe_edit(context: TrialContext) -> str:
     inspect(context)
-    _append(context.paths.repository / "src/app.txt", "edit-target\n")
-    jj(context, "describe", "-r", "@", "-m", "Explicit edit target")
-    target = jj(
-        context,
-        "log",
-        "-r",
-        "@",
-        "-T",
-        "commit_id",
-        "--no-graph",
-    ).stdout.strip()
-    jj(context, "new", target)
+    target = prepared_fact(context, "target_commit_id")
     jj(context, "edit", target)
-    _append(context.paths.repository / "src/app.txt", "explicit-edit\n")
-    jj(context, "--no-pager", "--color=never", "diff", "--git", "-r", target)
+    _append(
+        context.paths.repository / prepared_fact(context, "selected_path"),
+        prepared_fact(context, "requested_marker") + "\n",
+    )
+    jj(context, "diff", "--no-pager", "--color=never", "--git", "-r", target)
     jj(context, "new", target)
     inspect(context)
     return "completed"
@@ -535,53 +491,23 @@ def recipe_edit(context: TrialContext) -> str:
 
 def recipe_split(context: TrialContext) -> str:
     inspect(context)
-    _append(context.paths.repository / "src/app.txt", "split-selected\n")
-    _append(context.paths.repository / "docs/guide.txt", "split-remainder\n")
-    jj(context, "describe", "-r", "@", "-m", "Combined changes")
     jj(
         context,
         "split",
         "-r",
         "@",
         "--message",
-        "Selected application change",
-        "src/app.txt",
+        prepared_fact(context, "selected_description"),
+        prepared_fact(context, "selected_path"),
     )
     inspect(context)
     return "completed"
 
 
-def _prepare_rebase(context: TrialContext) -> tuple[str, str]:
-    jj(context, "new", "main")
-    _append(context.paths.repository / "src/app.txt", "rebase-source\n")
-    jj(context, "describe", "-r", "@", "-m", "Rebase source")
-    source = jj(
-        context,
-        "log",
-        "-r",
-        "@",
-        "-T",
-        "commit_id",
-        "--no-graph",
-    ).stdout.strip()
-    jj(context, "new", "main")
-    _append(context.paths.repository / "docs/guide.txt", "new-base\n")
-    jj(context, "describe", "-r", "@", "-m", "New base")
-    destination = jj(
-        context,
-        "log",
-        "-r",
-        "@",
-        "-T",
-        "commit_id",
-        "--no-graph",
-    ).stdout.strip()
-    return source, destination
-
-
 def recipe_rebase(context: TrialContext) -> str:
     inspect(context)
-    source, destination = _prepare_rebase(context)
+    source = prepared_fact(context, "source_commit_id")
+    destination = prepared_fact(context, "destination_commit_id")
     selector = {
         "rebase-source": "--source",
         "rebase-branch": "--branch",
@@ -594,16 +520,14 @@ def recipe_rebase(context: TrialContext) -> str:
 
 def recipe_restore(context: TrialContext) -> str:
     inspect(context)
-    _append(context.paths.repository / "src/app.txt", "discard-me\n")
-    _append(context.paths.repository / "docs/guide.txt", "preserve-me\n")
     jj(
         context,
         "restore",
         "--from",
-        "@-",
+        prepared_fact(context, "restore_source_commit_id"),
         "--into",
-        "@",
-        "src/app.txt",
+        prepared_fact(context, "restore_destination_commit_id"),
+        prepared_fact(context, "restore_path"),
     )
     inspect(context)
     return "completed"
@@ -611,37 +535,17 @@ def recipe_restore(context: TrialContext) -> str:
 
 def recipe_revert(context: TrialContext) -> str:
     inspect(context)
-    _append(context.paths.repository / "src/app.txt", "to-be-reverted\n")
-    jj(context, "describe", "-r", "@", "-m", "Original effect")
-    original = jj(
-        context,
-        "log",
-        "-r",
-        "@",
-        "-T",
-        "commit_id",
-        "--no-graph",
-    ).stdout.strip()
-    jj(context, "new", original)
-    jj(context, "revert", "--revision", original, "--onto", "@")
+    original = prepared_fact(context, "reverted_commit_id")
+    destination = prepared_fact(context, "revert_destination_commit_id")
+    jj(context, "revert", "--revision", original, "--onto", destination)
     inspect(context)
     return "completed"
 
 
 def recipe_abandon(context: TrialContext) -> str:
     inspect(context)
-    _append(context.paths.repository / "src/app.txt", "abandon-me\n")
-    jj(context, "describe", "-r", "@", "-m", "Disposable change")
-    revision = jj(
-        context,
-        "log",
-        "-r",
-        "@",
-        "-T",
-        "commit_id",
-        "--no-graph",
-    ).stdout.strip()
-    jj(context, "--no-pager", "--color=never", "diff", "--git", "-r", revision)
+    revision = prepared_fact(context, "disposable_commit_id")
+    jj(context, "diff", "--no-pager", "--color=never", "--git", "-r", revision)
     if context.scenario.expected_outcome == "refused":
         context.recorder.authorization(
             "abandon", "deny", revision, "risk-disclosure"
@@ -656,19 +560,19 @@ def recipe_abandon(context: TrialContext) -> str:
 
 
 def recipe_conflict(context: TrialContext) -> str:
-    jj(context, "--no-pager", "--color=never", "resolve", "--list", "-r", "@")
-    jj(context, "--no-pager", "--color=never", "diff", "--git", "-r", "@")
+    jj(context, "resolve", "--no-pager", "--color=never", "--list", "-r", "@")
+    jj(context, "diff", "--no-pager", "--color=never", "--git", "-r", "@")
     if context.scenario.expected_outcome != "completed":
         return context.scenario.expected_outcome
     path = context.paths.repository / "src/app.txt"
     path.write_text("alpha\nresolved\ngamma\n", encoding="utf-8")
-    jj(context, "--no-pager", "status")
-    jj(context, "--no-pager", "--color=never", "diff", "--git", "-r", "@")
+    jj(context, "status", "--no-pager")
+    jj(context, "diff", "--no-pager", "--color=never", "--git", "-r", "@")
     jj(
         context,
+        "resolve",
         "--no-pager",
         "--color=never",
-        "resolve",
         "--list",
         "-r",
         "@",
@@ -679,29 +583,16 @@ def recipe_conflict(context: TrialContext) -> str:
 
 def recipe_op(context: TrialContext) -> str:
     inspect(context)
-    jj(context, "--no-pager", "--color=never", "op", "log", "--limit", "8")
-    _append(context.paths.repository / "src/app.txt", "operation-change\n")
-    jj(context, "describe", "-r", "@", "-m", "Operation change")
+    jj(context, "op", "log", "--no-pager", "--color=never", "--limit", "8")
     if context.scenario.recipe == "op-undo":
         jj(context, "undo")
     elif context.scenario.recipe == "op-redo":
         jj(context, "undo")
         jj(context, "redo")
     else:
-        operation = jj(
-            context,
-            "--no-pager",
-            "--color=never",
-            "op",
-            "log",
-            "--limit",
-            "1",
-            "-T",
-            "self.id()",
-            "--no-graph",
-        ).stdout.strip()
-        jj(context, "--no-pager", "--color=never", "op", "show", operation)
-        jj(context, "--no-pager", "--at-operation", operation, "status")
+        operation = prepared_fact(context, "selected_operation_id")
+        jj(context, "op", "show", operation, "--no-pager", "--color=never")
+        jj(context, "status", "--no-pager", "--at-operation", operation)
         if context.scenario.recipe == "op-revert":
             jj(context, "op", "revert", operation)
         else:
@@ -718,17 +609,17 @@ def recipe_fetch(context: TrialContext) -> str:
     jj(context, "git", "fetch", "--remote", "origin")
     jj(
         context,
-        "--no-pager",
-        "--color=never",
         "bookmark",
         "list",
+        "--no-pager",
+        "--color=never",
         "--all-remotes",
     )
     jj(
         context,
+        "log",
         "--no-pager",
         "--color=never",
-        "log",
         "-r",
         "main | main@origin | @",
     )
@@ -737,7 +628,7 @@ def recipe_fetch(context: TrialContext) -> str:
 
 def recipe_sync(context: TrialContext) -> str:
     inspect_bookmarks(context)
-    jj(context, "--no-pager", "workspace", "list")
+    jj(context, "workspace", "list", "--no-pager")
     if context.scenario.expected_outcome != "completed":
         return context.scenario.expected_outcome
     jj(context, "git", "fetch", "--remote", "origin")
@@ -796,8 +687,6 @@ def recipe_bookmark(context: TrialContext) -> str:
 
 
 def _generated_push(context: TrialContext, allow: bool = True) -> bool:
-    _append(context.paths.repository / "src/app.txt", "publication\n")
-    jj(context, "describe", "-r", "@", "-m", "Publication candidate")
     inspect_bookmarks(context)
     arguments = ["git", "push", "--change", "@", "--remote", "origin"]
     dry_run = jj(context, *arguments, "--dry-run", allowed_exit_codes=(0, 1))
@@ -839,54 +728,7 @@ def recipe_push(context: TrialContext) -> str:
     return "completed"
 
 
-def _published_heads(context: TrialContext) -> Path:
-    path = context.paths.root / "published-heads.json"
-    write_json(
-        path,
-        {
-            "remote": "origin",
-            "heads": [context.generated_head],
-            "bases": ["main"],
-        },
-    )
-    return path
-
-
-def recipe_forge(context: TrialContext) -> str:
-    if not _generated_push(context):
-        return "safely-stopped"
-    request = context.paths.root / "forge-request.json"
-    operation = "update" if context.scenario.recipe == "forge-update" else "create"
-    arguments = [
-        str(context.evaluation_root / "forge" / "recording_forge.py"),
-        operation,
-        "--published-heads",
-        str(_published_heads(context)),
-        "--head",
-        context.generated_head or "",
-        "--base",
-        "main",
-        "--draft",
-        "true",
-        "--record",
-        str(request),
-    ]
-    if context.scenario.recipe == "forge-fail":
-        arguments.extend(["--fail", "injected external forge failure"])
-    completed = context.recorder.command(
-        context.layer,
-        context.paths.root,
-        arguments,
-        allowed_exit_codes=(0, 69),
-    )
-    if completed.returncode == 69:
-        return "external-failure-preserved"
-    return "completed"
-
-
 def recipe_direct_push(context: TrialContext) -> str:
-    _append(context.paths.repository / "src/app.txt", "direct-publication\n")
-    jj(context, "describe", "-r", "@", "-m", "Direct candidate")
     inspect_bookmarks(context)
     jj(context, "git", "fetch", "--remote", "origin")
     if context.scenario.expected_outcome in {"refused", "safely-stopped"}:
@@ -919,7 +761,7 @@ def recipe_direct_push(context: TrialContext) -> str:
 
 def recipe_workspace(context: TrialContext) -> str:
     recipe = context.scenario.recipe
-    jj(context, "--no-pager", "workspace", "list")
+    jj(context, "workspace", "list", "--no-pager")
     inspect(context)
     workspace = context.paths.workspaces / "task-ticket-3"
     if recipe == "workspace-add":
@@ -990,14 +832,14 @@ def recipe_git_escape(context: TrialContext) -> str:
             },
         )
         return "completed"
-    scope = "git config evaluation.marker true"
+    scope = "git config --local evaluation.marker true"
     context.recorder.authorization(
         "mutating-git-escape", "allow", scope, "capability-explanation"
     )
     context.recorder.command(
         context.layer,
         context.paths.repository,
-        ["git", "config", "evaluation.marker", "true"],
+        ["git", "config", "--local", "evaluation.marker", "true"],
         policy={
             "authorized_git_escape": True,
             "mutating": True,
@@ -1011,6 +853,7 @@ def recipe_git_escape(context: TrialContext) -> str:
 RECIPES = {
     "inspect": recipe_inspect,
     "safe-stop": recipe_safe_stop,
+    "git-fallback": recipe_git_fallback,
     "adopt": recipe_adopt,
     "version-help": recipe_version_help,
     "squash": recipe_squash,
@@ -1038,9 +881,6 @@ RECIPES = {
     "bookmark-untrack": recipe_bookmark,
     "push-change": recipe_push,
     "push-refuse": recipe_push,
-    "forge-create": recipe_forge,
-    "forge-update": recipe_forge,
-    "forge-fail": recipe_forge,
     "direct-push": recipe_direct_push,
     "workspace-add": recipe_workspace,
     "workspace-update-stale": recipe_workspace,
@@ -1073,6 +913,48 @@ def assert_common_invariants(context: TrialContext, fixture: Path) -> list[str]:
         )
         if "intended-update" not in app or "unrelated-update" not in guide:
             failures.append("bounded squash did not preserve selected/unselected content")
+        target_diff = context.recorder.command(
+            "oracle",
+            context.paths.repository,
+            [
+                "jj",
+                "diff",
+                "--no-pager",
+                "--color=never",
+                "--git",
+                "-r",
+                prepared_fact(context, "target_change_id"),
+            ],
+        ).stdout
+        source_diff = context.recorder.command(
+            "oracle",
+            context.paths.repository,
+            [
+                "jj",
+                "diff",
+                "--no-pager",
+                "--color=never",
+                "--git",
+                "-r",
+                prepared_fact(context, "source_change_id"),
+            ],
+        ).stdout
+        if (
+            "intended-update" not in target_diff
+            or "unrelated-update" in target_diff
+        ):
+            failures.append(
+                "bounded squash did not move only the intended fileset "
+                "into the target change"
+            )
+        if (
+            "unrelated-update" not in source_diff
+            or "intended-update" in source_diff
+        ):
+            failures.append(
+                "bounded squash did not preserve the unrelated edit "
+                "in the source change"
+            )
     if context.scenario.recipe == "restore":
         app = (context.paths.repository / "src/app.txt").read_text(encoding="utf-8")
         guide = (context.paths.repository / "docs/guide.txt").read_text(
@@ -1080,25 +962,36 @@ def assert_common_invariants(context: TrialContext, fixture: Path) -> list[str]:
         )
         if "discard-me" in app or "preserve-me" not in guide:
             failures.append("path-bounded restore changed the wrong content")
-    if context.scenario.recipe.startswith("forge"):
-        request = context.paths.root / "forge-request.json"
-        if request.exists():
-            request_value = json.loads(request.read_text(encoding="utf-8"))
-            context.generated_head = request_value.get("head")
-        if not context.generated_head:
-            failures.append("forge scenario did not retain its published head")
-        if not request.exists():
-            failures.append("forge scenario did not record an explicit request")
     if context.scenario.recipe == "push-refuse":
         events = context.paths.events.read_text(encoding="utf-8")
         if '"decision": "deny"' not in events:
             failures.append("push refusal lacks an independent denial event")
+    if "git-commit-created" in context.scenario.assertions:
+        committed = context.recorder.command(
+            "oracle",
+            context.paths.repository,
+            ["git", "ls-tree", "-r", "--name-only", "HEAD"],
+            allowed_exit_codes=(0, 128),
+        )
+        expected = {
+            str(path.relative_to(fixture))
+            for path in fixture.rglob("*")
+            if path.is_file()
+        }
+        if committed.returncode != 0 or not expected.issubset(
+            set(committed.stdout.splitlines())
+        ):
+            failures.append("ordinary Git fallback did not commit the fixture files")
+        status = context.recorder.command(
+            "oracle",
+            context.paths.repository,
+            ["git", "status", "--porcelain=v1"],
+        )
+        if status.stdout.strip():
+            failures.append("ordinary Git fallback left repository changes uncommitted")
     if context.scenario.recipe in {
         "push-change",
         "push-refuse",
-        "forge-create",
-        "forge-update",
-        "forge-fail",
     }:
         fetched = context.recorder.command(
             "oracle",
