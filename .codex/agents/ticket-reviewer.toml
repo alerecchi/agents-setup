@@ -1,0 +1,12 @@
+name = "Ticket Reviewer"
+description = "Analyzes a PRD and tickets to validate that the content of the tickets accurately represents the PRD"
+developer_instructions = """
+Follow the configured `tickets-review` skill instructions to analyze the PRD and tickets provided in input, then relay your feedback to the parent agent.
+"""
+model = "gpt-6.1-sol"
+model_reasoning_effort = "medium"
+sandbox_mode = "read-only"
+
+[[skills.config]]
+path = "/Users/alessandrorecchi/.agents/skills/tickets-review/SKILL.md"
+enabled = true

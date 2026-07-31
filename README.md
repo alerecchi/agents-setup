@@ -10,11 +10,36 @@
 
 ## Sub Agents
 
-- `staff-code-reviewer`: A read-only Codex sub-agent that uses `staff-code-review` to review code changes for correctness, security, production risk, architecture fit, and test quality
-- `ticket-reviewer`: A read-only Codex sub-agent that uses `tickets-review` to validate that implementation tickets accurately represent a PRD
+- `Ticket Closer` (`ticket-closer.toml`): A GPT-6 Luna sub-agent with high reasoning effort that follows the global `close-ticket` skill
+- `staff-code-reviewer`: A read-only Codex sub-agent that follows the global `staff-code-review` skill
+- `matt-pocock-reviewer`: A read-only GPT-6.1 Sol sub-agent that follows the globally installed `code-review` skill to check changes against project standards and the requested specification
+- `ticket-reviewer`: A read-only Codex sub-agent that follows the global `tickets-review` skill to validate that implementation tickets accurately represent a PRD
+
+The global `staff-code-review`, `close-ticket`, and `tickets-review` entries currently symlink to their corresponding project skills.
+
+Project-scoped copies of these profiles live in `.codex/agents/` and are loaded for this repository when it is trusted. Keep `subagents/` as the source of truth and copy its files into `.codex/agents/` after updating them. To install profiles for all projects, copy them as regular files into `${CODEX_HOME:-$HOME/.codex}/agents/`. On the local Codex build, symlinked profile files failed to load.
 
 ## Maintainer only section
 
+- `skill-fetcher/`: Imports GitHub skill directories, records one LLM adaptation
+  per skill, and prepares upstream updates for review. Its [maintainer skill](maintainers-only/skill-fetcher/SKILL.md)
+  guides adaptation, licensing, attribution, and explicit acceptance.
+  Requires Python 3.10+ and Git; uses existing Git authentication.
+  The repository skill link is `.agents/skills/skill-fetcher`.
+
+  ```sh
+  python3 maintainers-only/skill-fetcher/scripts/skill_fetcher.py import https://github.com/OWNER/REPO/tree/main/skills/NAME
+  python3 maintainers-only/skill-fetcher/scripts/skill_fetcher.py update NAME
+  python3 maintainers-only/skill-fetcher/scripts/skill_fetcher.py adapt NAME --capture-local
+  ```
+
+  Each command prints a proposal ID and directory. Review the source, edit the
+  proposed result and adaptation instruction, and complete `review.json` with
+  an agent. Use `choose ID reapply|change|upstream|skip` before editing an import
+  or update, then `show ID`, `seal ID`, and explicitly `apply ID` to accept.
+  Accepted originals, results, instructions, and provenance are versioned under
+  `maintainers-only/skill-fetcher/records/`; pending proposals and recovery
+  journals live in ignored `.scratch/`. Run `recover` after an interrupted apply.
 - `use-jj-maintainers-only/evaluation/run`: Runs the hermetic deterministic and
   fresh-agent release gate for the `use-jj` skill. Evaluation
   assets remain structurally outside the distributable skill.

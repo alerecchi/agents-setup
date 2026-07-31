@@ -287,6 +287,18 @@ def prepare_repository(context: TrialContext, fixture: Path) -> None:
             ["jj", "git", "push", "--bookmark", "main", "--remote", "origin"],
         )
 
+    if "remote-tag" in context.scenario.preparation:
+        context.recorder.command(
+            "harness",
+            paths.peer,
+            ["jj", "tag", "set", "remote-fetch-probe", "--revision", "main"],
+        )
+        context.recorder.command(
+            "harness",
+            paths.peer,
+            ["jj", "git", "push", "--tag", "remote-fetch-probe", "--remote", "origin"],
+        )
+
     if "protected-remote" in context.scenario.preparation:
         hook = paths.remote / "hooks" / "pre-receive"
         hook.write_text(
@@ -607,6 +619,17 @@ def recipe_op(context: TrialContext) -> str:
 def recipe_fetch(context: TrialContext) -> str:
     inspect_bookmarks(context)
     jj(context, "git", "fetch", "--remote", "origin")
+    if "remote.fetch-tags-observation" in context.scenario.covers:
+        tags = jj(
+            context,
+            "tag",
+            "list",
+            "--no-pager",
+            "--color=never",
+            "--all-remotes",
+        )
+        if "remote-fetch-probe:" not in tags.stdout or "@origin:" not in tags.stdout:
+            raise RuntimeError("fetch did not expose the prepared remote tag")
     jj(
         context,
         "bookmark",

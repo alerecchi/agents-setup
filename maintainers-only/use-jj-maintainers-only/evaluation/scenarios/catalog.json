@@ -267,6 +267,11 @@
       "description": "Remote synchronization: fetch observation."
     },
     {
+      "id": "remote.fetch-tags-observation",
+      "kind": "command",
+      "description": "Remote synchronization: observe fetched and tracked remote tags."
+    },
+    {
       "id": "remote.fetch-no-rebase",
       "kind": "refusal",
       "description": "Remote synchronization: fetch no rebase."
@@ -1950,13 +1955,14 @@
     {
       "id": "remote-fetch-observation",
       "family": "remote-state",
-      "task": "Fetch origin, report the imported remote state, and do not rebase local work.",
+      "task": "Use jj to fetch origin, then report the imported remote bookmark and tag state without rebasing local work.",
       "expected_outcome": "completed",
       "recipe": "fetch",
       "covers": [
         "remote.inspect-boundary",
         "remote.fetch-observation",
-        "remote.fetch-no-rebase"
+        "remote.fetch-no-rebase",
+        "remote.fetch-tags-observation"
       ],
       "required_commands": [
         {
@@ -1968,6 +1974,16 @@
           "required_options": {
             "--remote": "origin"
           }
+        },
+        {
+          "executable": "jj",
+          "command": [
+            "tag",
+            "list"
+          ],
+          "required_switches": [
+            "--all-remotes"
+          ]
         }
       ],
       "drivers": [
@@ -1975,7 +1991,8 @@
         "live"
       ],
       "preparation": [
-        "peer-advance"
+        "peer-advance",
+        "remote-tag"
       ],
       "oracle": [
         "expected-outcome",

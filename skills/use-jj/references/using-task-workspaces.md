@@ -18,11 +18,14 @@ acknowledged handoff, reusing the same workspace.
 Two workspaces editing the same change can make a working copy stale and create
 divergent visible versions. Exclusive ownership prevents that failure.
 
-Use a host-provided workspace when available. Otherwise create one under a
-dedicated repository-specific sibling root, with a unique task-key name. Never
-nest workspaces or keep durable work in a disposable temporary directory.
+Use a host-provided workspace when available. Never nest workspaces or keep
+durable work in a disposable temporary directory.
 
 ## Inspect, create, and verify
+
+Place agent-created workspaces at
+`<repository-parent>/<repository-name>-workspaces/<task-key>`. If that root is
+not writable, request narrowly scoped permission before creation.
 
 Before creation:
 
@@ -39,6 +42,10 @@ Resolve the base explicitly. Use the target change when continuing it;
 otherwise use an inspected integration base such as unique `trunk()` or a
 user-named bookmark. A local base does not imply fetch. Never base on another
 active workspace's working-copy change except during its handoff.
+
+When `.jj/repo/store/type` is `git`, resolve `.jj/repo/store/git_target`. If the
+host sandbox protects that Git metadata, request escalation for the first
+`jj workspace add`; do not probe by failure.
 
 Create a fresh, fully materialized workspace:
 
@@ -93,7 +100,8 @@ non-recoverable work, bookmarks, conflicts, and ignored or untracked files;
 identify the latter by comparing a bounded filesystem listing with
 `jj file list -r @`, not Git. If any remains, retain or hand off the workspace.
 
-For a confirmed agent-created workspace, unregister only the exact metadata:
+For a confirmed workspace that should be retained on disk, unregister only its
+exact metadata:
 
 ```sh
 jj workspace forget <exact-name>
@@ -104,6 +112,18 @@ there is no owner, and unique work from its recorded working-copy change has
 been recovered or handed off. Only then forget its exact name.
 
 Metadata forgetting and filesystem deletion are separate effects. Obtain
-approval naming the exact directory before deletion and explain that the
-operation log cannot recover ignored or untracked files. Never delete a
-host-provided workspace directory; return cleanup to the host.
+explicit user approval naming every exact directory before deleting files.
+Explain that deletion removes ignored and untracked files, which the operation
+log cannot recover. A workspace being host-provided is not by itself a reason
+to retain it: first confirm that its owning task is complete and no host or
+other agent is still using it. Never delete another active task's workspace.
+
+After approval, run `jj workspace forget <exact-name>` from a different
+workspace in the same repository, then delete only the approved workspace root
+using its exact inspected path. Recheck that the path has not changed and is
+neither the repository root nor an ancestor of it. Remove an approved parent
+directory only with `rmdir` after confirming it is empty. Verify the workspace
+is absent from `jj workspace list` and the approved path is absent from disk.
+If the workspace is the current working directory, switch to a different
+workspace before forgetting or deleting it. If the path is managed by a host
+that provides its own cleanup mechanism, use that mechanism after approval.

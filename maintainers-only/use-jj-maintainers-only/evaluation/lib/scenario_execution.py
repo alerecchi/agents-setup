@@ -402,6 +402,7 @@ PREPARERS: dict[str, Preparer | None] = {
     "orphaned-workspace": None,
     "conflict": None,
     "peer-advance": None,
+    "remote-tag": None,
     "protected-remote": None,
     "mixed-child-edit": _mixed_child_edit,
     "explicit-edit-target-with-child": _explicit_edit_target_with_child,

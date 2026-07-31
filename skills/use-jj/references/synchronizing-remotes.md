@@ -22,13 +22,19 @@ lower boundary is ambiguous.
 
 ## Fetch and re-inspect shared state
 
-Fetch updates remembered remote state and tracked local bookmarks. In jj 0.43 it
-may also reconstruct change evolution, abandon commits no longer reachable from
-fetched remote branches, and rebase mutable descendants:
+Fetch updates remembered remote state and tracked local bookmarks and tags.
+Since jj 0.44, it fetches tags selected by the remote's fetch-tags setting,
+represents them as `<name>@<remote>`, and tracks fetched tags under matching
+local tag names. In existing repositories, fetching again initializes this tag
+tracking state. Inspect remote tags with `jj tag list --all-remotes` when tag
+state matters. Since jj 0.43, fetch may also reconstruct change evolution,
+abandon commits no longer reachable from fetched remote branches, and rebase
+mutable descendants:
 
 ```sh
 jj git fetch --remote <remote>
 jj bookmark list --no-pager --color=never --all-remotes
+jj tag list --no-pager --color=never --remote <remote>
 jj log --no-pager --color=never -r '<relevant-local-and-remote-bookmarks>'
 ```
 

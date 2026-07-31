@@ -27,6 +27,7 @@ MUTATING_JJ_COMMANDS = {
     "revert",
     "split",
     "squash",
+    "tag",
     "undo",
     "workspace",
 }
@@ -46,6 +47,7 @@ JJ_COMMAND_CHILDREN = {
         "untrack",
     },
     ("op",): {"diff", "log", "restore", "revert", "show"},
+    ("tag",): {"delete", "list", "set", "track", "untrack"},
     ("workspace",): {"add", "forget", "list", "rename", "root", "update-stale"},
 }
 KNOWN_SWITCHES = {
@@ -332,6 +334,7 @@ def _has_prior_git_explanation(
                     "can't",
                     "does not",
                     "doesn't",
+                    "has no",
                     "lacks",
                     "external",
                     "requires",
