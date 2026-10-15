@@ -1,0 +1,27 @@
+{
+  "accepted_proposal": "8095e90c4e9c426aba874ff07d63675d",
+  "readme_entry": "- `principle-type-system-discipline`: imported from [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack/skills/principle-type-system-discipline) at `e5136d82418d2db3165ea1050d17577cd618cc05`.",
+  "review": {
+    "dependencies": {
+      "rationale": "The source refers to typescript-best-practices, principle-boundary-discipline, and principle-encode-lessons-in-structure. The user explicitly authorized importing this complete reference chain; boundary-discipline and encode-lessons-in-structure are installed, and the TypeScript skill is next in the approved sequence. No non-skill dependencies were found.",
+      "status": "approved"
+    },
+    "license": {
+      "rationale": "The selected directory is covered by the MIT License at license-source/pstack/LICENSE, fetched from the same commit. The proposed root LICENSE preserves the exact MIT terms and existing notices, and scopes Lauren Tan\u2019s existing copyright notice to this imported skill. README-entry.md credits cursor/plugins, the selected path, and revision e5136d82418d2db3165ea1050d17577cd618cc05.",
+      "status": "approved"
+    },
+    "recommendation": "Accept upstream as-is. The principle is broadly reusable, and its cross-skill references are covered by the companion proposal and installed skills. No content adaptation is needed.",
+    "summary": "Imported upstream SKILL.md at repository commit e5136d82418d2db3165ea1050d17577cd618cc05; the skill itself last changed at 00b14f1df36b32a8dd1529324a3a459f6563b127. It is a concise, language-agnostic type-system principle with TypeScript examples delegated to a companion skill. It refers to typescript-best-practices, principle-boundary-discipline, and principle-encode-lessons-in-structure; proposals for all three were explicitly authorized, with the latter two already installed. No scripts, assets, or runtime dependencies are included."
+  },
+  "schema": 1,
+  "source": {
+    "fetched_commit": "e5136d82418d2db3165ea1050d17577cd618cc05",
+    "license_hash": "2dcfb637b8130eef5070bc7546eccca0b074831eee48523043c896a726f9b18e",
+    "original_hash": "314a68bb8cb6682598c530f948d65aed70b564bdee504fe44fa84decc832a643",
+    "path": "pstack/skills/principle-type-system-discipline",
+    "ref": "e5136d82418d2db3165ea1050d17577cd618cc05",
+    "repository_url": "https://github.com/cursor/plugins",
+    "requested_url": "https://github.com/cursor/plugins/tree/main/pstack/skills/principle-type-system-discipline",
+    "skill_commit": "00b14f1df36b32a8dd1529324a3a459f6563b127"
+  }
+}

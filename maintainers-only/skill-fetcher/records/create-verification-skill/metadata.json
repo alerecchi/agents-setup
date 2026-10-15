@@ -1,0 +1,27 @@
+{
+  "accepted_proposal": "4873a7ce4a9f4fd2b5d2cf39d5b3332f",
+  "readme_entry": "- `create-verification-skill`: generates a project-local skill for driving user-facing behavior and capturing verification evidence; adapted from [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack/skills/create-verification-skill)",
+  "review": {
+    "dependencies": {
+      "rationale": "The imported skill has no scripts or runtime packages. Its only files referenced by path are the bundled feature-map examples under references/feature-map-example/, which are copied with the skill. The optional /maintain-verification-skill reference is used only when the target repository has that skill; the adaptation gives a map-maintenance fallback otherwise. The generated verification procedure will select a target-specific harness by inspecting the project, as described in the skill, rather than requiring an import-time dependency.",
+      "status": "approved"
+    },
+    "license": {
+      "rationale": "The source repository provides an MIT license at pstack/LICENSE, inherited by pstack/skills/create-verification-skill at fetched repository commit e5136d82418d2db3165ea1050d17577cd618cc05 (skill commit c49b37a2c0e7bede60a71ad7322e3f12c337a3da). MIT permits adaptation and redistribution when its copyright and permission notices accompany copies or substantial portions. The notice is preserved as result/LICENSE and the README credits the upstream source.",
+      "status": "approved"
+    },
+    "recommendation": "Recommend importing the adapted skill after review: its project-local output and feature-map paths use .agents/skills/, and it uses the repository's Skill tool invocation wording while retaining the slash-command trigger. The MIT notice is included with the skill. Apply only after explicit user acceptance of the sealed proposal.",
+    "summary": "The upstream skill interviews a repository, generates a verification skill and user-facing feature map, runs one mapped journey end to end, preserves evidence through cleanup, and offers maintenance guidance. No upstream behavior was removed from the verification workflow. The adaptation replaces .cursor/skills/ output paths with .agents/skills/, retains /create-verification-skill as an invocation and describes invoking skills with the Skill tool, while making the optional maintenance-skill reference conditional on its availability, and keeps the bundled examples as illustrative references. The upstream MIT license and copyright notice are included."
+  },
+  "schema": 1,
+  "source": {
+    "fetched_commit": "e5136d82418d2db3165ea1050d17577cd618cc05",
+    "license_hash": "2dcfb637b8130eef5070bc7546eccca0b074831eee48523043c896a726f9b18e",
+    "original_hash": "1abb32835aa69033585945f3b9035ceffc5fc44e9fb3c31a5c2470d1dc67f0c7",
+    "path": "pstack/skills/create-verification-skill",
+    "ref": "main",
+    "repository_url": "https://github.com/cursor/plugins",
+    "requested_url": "https://github.com/cursor/plugins/tree/main/pstack/skills/create-verification-skill",
+    "skill_commit": "c49b37a2c0e7bede60a71ad7322e3f12c337a3da"
+  }
+}

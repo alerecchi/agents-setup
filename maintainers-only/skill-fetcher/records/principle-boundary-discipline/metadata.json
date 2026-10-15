@@ -1,0 +1,27 @@
+{
+  "accepted_proposal": "0b6befc083134356bfcdb70868f438b2",
+  "readme_entry": "- `principle-boundary-discipline`: imported from [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack/skills/principle-boundary-discipline) at `e5136d82418d2db3165ea1050d17577cd618cc05`.",
+  "review": {
+    "dependencies": {
+      "rationale": "No dependencies outside the imported directory were found: no cross-skill references, scripts, assets, or package requirements.",
+      "status": "approved"
+    },
+    "license": {
+      "rationale": "The selected directory is covered by the MIT License at license-source/pstack/LICENSE, fetched from the same commit. The proposed root LICENSE preserves the exact MIT terms and existing notices, and scopes Lauren Tan\u2019s existing copyright notice to this imported skill. README-entry.md credits cursor/plugins, the selected path, and revision e5136d82418d2db3165ea1050d17577cd618cc05.",
+      "status": "approved"
+    },
+    "recommendation": "Accept upstream as-is. The boundary-versus-internal-validation distinction is generic and the short guide needs no adaptation.",
+    "summary": "Imported upstream SKILL.md at repository commit e5136d82418d2db3165ea1050d17577cd618cc05; the skill itself last changed at d7cde2b84eadbcd6fd890302c876f4436ccb6d82. It gives general guidance for validation at boundaries and keeping business logic pure. It contains no cross-skill references, scripts, assets, or runtime dependencies."
+  },
+  "schema": 1,
+  "source": {
+    "fetched_commit": "e5136d82418d2db3165ea1050d17577cd618cc05",
+    "license_hash": "2dcfb637b8130eef5070bc7546eccca0b074831eee48523043c896a726f9b18e",
+    "original_hash": "135cd20f16141e515fb1b7cd58358c4dabb92ec6f4623b5be48f64bdec8dec02",
+    "path": "pstack/skills/principle-boundary-discipline",
+    "ref": "e5136d82418d2db3165ea1050d17577cd618cc05",
+    "repository_url": "https://github.com/cursor/plugins",
+    "requested_url": "https://github.com/cursor/plugins/tree/main/pstack/skills/principle-boundary-discipline",
+    "skill_commit": "d7cde2b84eadbcd6fd890302c876f4436ccb6d82"
+  }
+}

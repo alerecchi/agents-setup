@@ -1,0 +1,5 @@
+interface:
+  display_name: "Task Done New"
+  short_description: "Done gate with expanded reviews and verification"
+policy:
+  allow_implicit_invocation: false

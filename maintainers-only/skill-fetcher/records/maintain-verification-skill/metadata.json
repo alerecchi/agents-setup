@@ -1,0 +1,27 @@
+{
+  "accepted_proposal": "d331eec141754d5784fadcf304e0f01b",
+  "readme_entry": "- `maintain-verification-skill`: adapted from [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack/skills/maintain-verification-skill) at `e5136d82418d2db3165ea1050d17577cd618cc05`.",
+  "review": {
+    "dependencies": {
+      "rationale": "The selected skill contains no scripts, packages, binaries, assets, or required external services. Its workflow assumes concurrent subagents; the adaptation uses parallel read-only reviewers when supported and sequential reviews otherwise. The target project must provide a verification skill and a feature map, normally under .agents/skills/verify-*.",
+      "status": "approved"
+    },
+    "license": {
+      "rationale": "The source carries the MIT License in pstack/LICENSE at commit e5136d82418d2db3165ea1050d17577cd618cc05. Its MIT terms match this repository's license. The proposed root LICENSE retains the project copyright and adds Lauren Tan's required notice, identifying the adapted skill it covers; the README entry credits cursor/plugins and the source revision.",
+      "status": "approved"
+    },
+    "recommendation": "Review the prepared adaptation, then accept it if the .agents/skills/verify-* path and sequential fallback for source reviews fit the intended agent environments. The URL text named create-verification-skill, but the hyperlink and imported source identify maintain-verification-skill; a separate create skill already exists in this repository. Generic skill invocation names retain /maintain-verification-skill and /create-verification-skill.",
+    "summary": "Prepared maintain-verification-skill from cursor/plugins at e5136d82418d2db3165ea1050d17577cd618cc05. Adapted the Cursor-specific .cursor/skills/verify-* target to .agents/skills/verify-*, retained the generic /maintain-verification-skill and /create-verification-skill invocation names, removed Cursor-specific frontmatter, made per-feature source reviews sequential when subagents are unavailable, and generalized pull-request delivery to the repository's workflow. The skill's feature-by-feature source/live coverage, safety invariants, evidence retention, and edit scope remain."
+  },
+  "schema": 1,
+  "source": {
+    "fetched_commit": "e5136d82418d2db3165ea1050d17577cd618cc05",
+    "license_hash": "2dcfb637b8130eef5070bc7546eccca0b074831eee48523043c896a726f9b18e",
+    "original_hash": "200c61aa11677538a7cc3783f6a52a0ee10847d675409403e4cfa5f84e8ce1d3",
+    "path": "pstack/skills/maintain-verification-skill",
+    "ref": "main",
+    "repository_url": "https://github.com/cursor/plugins",
+    "requested_url": "https://github.com/cursor/plugins/tree/main/pstack/skills/maintain-verification-skill",
+    "skill_commit": "6714489fa233263f00e419f6cfc4759b07c81056"
+  }
+}

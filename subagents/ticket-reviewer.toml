@@ -8,5 +8,5 @@ model_reasoning_effort = "medium"
 sandbox_mode = "read-only"
 
 [[skills.config]]
-path = "/Users/alessandrorecchi/.agents/skills/tickets-review/SKILL.md"
+path = "~/.agents/skills/tickets-review/SKILL.md"
 enabled = true

@@ -7,5 +7,5 @@ model = "gpt-6-luna"
 model_reasoning_effort = "high"
 
 [[skills.config]]
-path = "/Users/alessandrorecchi/.agents/skills/close-ticket/SKILL.md"
+path = "~/.agents/skills/close-ticket/SKILL.md"
 enabled = true

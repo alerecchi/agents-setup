@@ -1,0 +1,27 @@
+{
+  "accepted_proposal": "e992348b00a24dbab2684faf661c096b",
+  "readme_entry": "- `principle-encode-lessons-in-structure`: imported from [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack/skills/principle-encode-lessons-in-structure) at `e5136d82418d2db3165ea1050d17577cd618cc05`.",
+  "review": {
+    "dependencies": {
+      "rationale": "No dependencies outside the imported directory were found: no cross-skill references, scripts, assets, or package requirements.",
+      "status": "approved"
+    },
+    "license": {
+      "rationale": "The selected directory is covered by the MIT License at license-source/pstack/LICENSE, fetched from the same commit. The proposed root LICENSE preserves the exact MIT terms and existing notices, and scopes Lauren Tan's existing copyright notice to this imported skill. README-entry.md credits cursor/plugins, the selected path, and revision e5136d82418d2db3165ea1050d17577cd618cc05.",
+      "status": "approved"
+    },
+    "recommendation": "Accept upstream as-is. The principle is generic and concise; no adaptation is needed.",
+    "summary": "Imported upstream SKILL.md at repository commit e5136d82418d2db3165ea1050d17577cd618cc05; the skill itself last changed at 08bd59b37834550f5e8fa0bb5e8852204a7534cf. It is a concise principle for turning recurring corrections into structural checks. It contains no cross-skill references, scripts, assets, or runtime dependencies."
+  },
+  "schema": 1,
+  "source": {
+    "fetched_commit": "e5136d82418d2db3165ea1050d17577cd618cc05",
+    "license_hash": "2dcfb637b8130eef5070bc7546eccca0b074831eee48523043c896a726f9b18e",
+    "original_hash": "e9a370c8ca2ae3a4ec6e5f3a24af3f6319db7238486ddbf1c5da371423bb7103",
+    "path": "pstack/skills/principle-encode-lessons-in-structure",
+    "ref": "e5136d82418d2db3165ea1050d17577cd618cc05",
+    "repository_url": "https://github.com/cursor/plugins",
+    "requested_url": "https://github.com/cursor/plugins/tree/main/pstack/skills/principle-encode-lessons-in-structure",
+    "skill_commit": "08bd59b37834550f5e8fa0bb5e8852204a7534cf"
+  }
+}

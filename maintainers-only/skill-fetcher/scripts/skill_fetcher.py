@@ -241,7 +241,8 @@ class Workspace:
     def base(self, name):
         return {"installed": fingerprint(self.installed(name)),
                 "record": fingerprint(self.record(name)),
-                "readme": fingerprint(safe_path(self.root / "README.md"))}
+                "readme": fingerprint(safe_path(self.root / "README.md")),
+                "license": fingerprint(safe_path(self.root / "LICENSE"))}
 
     def check_drift(self, name):
         record = self.record(name)
@@ -290,10 +291,12 @@ class Workspace:
             copy(self.installed(name) if capture else proposal / "original", proposal / "result")
             (proposal / "adaptation.md").write_text(instruction)
             (proposal / "README-entry.md").write_text(entry)
+            root_license = safe_path(self.root / "LICENSE")
+            (proposal / "ROOT-LICENSE").write_text(root_license.read_text() if root_license.exists() else "")
             review = {"summary": "", "recommendation": "", "license": {"status": "pending", "rationale": ""},
                       "dependencies": {"status": "pending", "rationale": ""}}
             write_json(proposal / "review.json", review)
-            data = {"schema": 1, "id": identifier, "name": name, "operation": args.command,
+            data = {"schema": 2, "id": identifier, "name": name, "operation": args.command,
                     "source": source, "base": base, "upstream_changed": changed,
                     "license_changed": legal_changed, "capture_local": capture,
                     "previous_readme_entry": None if args.command == "import" else entry,
@@ -312,6 +315,8 @@ class Workspace:
         before = record / "original"
         (proposal / "UPSTREAM.diff").write_text(diff(before, proposal / "original"))
         (proposal / "LICENSE.diff").write_text(diff(record / "license-source", proposal / "license-source"))
+        if (proposal / "ROOT-LICENSE").exists():
+            (proposal / "ROOT-LICENSE.diff").write_text(diff(self.root / "LICENSE", proposal / "ROOT-LICENSE"))
         (proposal / "ADAPTATION.diff").write_text(diff(proposal / "original", proposal / "result"))
         (proposal / "INSTALLED.diff").write_text(diff(self.installed(data["name"]), proposal / "result"))
         (proposal / "PREVIOUS-ADAPTATION.diff").write_text(diff(before, record / "accepted"))
@@ -327,8 +332,9 @@ class Workspace:
             f"## Agent recommendation\n\n{review['recommendation']}\n\n"
             f"## License review\n\n{review['license']['status']}: {review['license']['rationale']}\n\n"
             f"## Dependency review\n\n{review['dependencies']['status']}: {review['dependencies']['rationale']}\n\n"
-            "See UPSTREAM.diff, LICENSE.diff, PREVIOUS-ADAPTATION.diff, ADAPTATION.diff, "
-            "and INSTALLED.diff. Review README-entry.md and adaptation.md before sealing.\n")
+            "See UPSTREAM.diff, LICENSE.diff (source evidence), ROOT-LICENSE.diff (project notices), "
+            "PREVIOUS-ADAPTATION.diff, ADAPTATION.diff, and INSTALLED.diff. "
+            "Review README-entry.md, ROOT-LICENSE, and adaptation.md before sealing.\n")
 
     def choose(self, identifier, choice):
         proposal = self.proposal(identifier)
@@ -349,8 +355,10 @@ class Workspace:
         return {"id": identifier, "choice": choice, "next": "Edit result and review.json, then seal"}
 
     def check_base(self, data):
+        if data.get("schema") != 2:
+            raise Error("Proposal predates root LICENSE tracking. Prepare a fresh proposal; recover still supports old journals.")
         if self.base(data["name"]) != data["base"]:
-            raise Error("Stale proposal: installed files, tracking records, or README changed. Prepare a new proposal.")
+            raise Error("Stale proposal: installed files, tracking records, README, or root LICENSE changed. Prepare a new proposal.")
 
     def validate(self, proposal, data):
         self.check_base(data)
@@ -375,6 +383,9 @@ class Workspace:
                 raise Error(f"Agent must approve {section} with a rationale in review.json")
         if not review["summary"].strip() or not review["recommendation"].strip():
             raise Error("Agent summary and recommendation are required")
+        root_license = safe_path(proposal / "ROOT-LICENSE")
+        if not root_license.is_file() or not root_license.read_text().strip():
+            raise Error("ROOT-LICENSE must contain the proposed project license and required upstream notices")
         entry = (proposal / "README-entry.md").read_text().strip()
         if not entry.startswith("- ") or source["repository_url"] not in entry:
             raise Error("README-entry.md must be a bullet crediting the source GitHub URL")
@@ -384,7 +395,7 @@ class Workspace:
 
     def seal_hash(self, proposal):
         return {name: fingerprint(proposal / name) for name in (
-            "proposal.json", "original", "license-source", "result", "adaptation.md", "README-entry.md", "review.json")}
+            "proposal.json", "original", "license-source", "result", "adaptation.md", "README-entry.md", "ROOT-LICENSE", "review.json")}
 
     def seal(self, identifier):
         proposal = self.proposal(identifier)
@@ -433,8 +444,9 @@ class Workspace:
                                                     "review": review, "accepted_proposal": identifier})
         copy(proposal / "result", transaction / "new-skill")
         (transaction / "new-readme").write_text(self.readme(data["name"], entry))
+        copy(proposal / "ROOT-LICENSE", transaction / "new-license")
         targets = [(self.installed(data["name"]), "new-skill"), (self.record(data["name"]), "new-record"),
-                   (self.root / "README.md", "new-readme")]
+                   (self.root / "README.md", "new-readme"), (self.root / "LICENSE", "new-license")]
         changes = []
         for index, (target, staged) in enumerate(targets):
             backup = f"backup-{index}"
@@ -468,7 +480,7 @@ class Workspace:
         journal = read_json(transaction / "journal.json")
         name = skill_name(journal["name"])
         expected = [f"skills/{name}", f"maintainers-only/skill-fetcher/records/{name}", "README.md"]
-        if [c["target"] for c in journal["changes"]] != expected:
+        if [c["target"] for c in journal["changes"]] not in (expected, expected + ["LICENSE"]):
             raise Error("Unexpected recovery targets; inspect the journal manually")
         if journal["status"] == "committed":
             remove(transaction)
