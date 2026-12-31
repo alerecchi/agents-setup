@@ -98,6 +98,9 @@ jj op restore <operation-id>
 
 - `undo` inverses the latest operation.
 - `redo` reapplies the most recently undone operation.
+- `undo` and `redo` refuse an operation performed in another workspace. Do not
+  pass `--allow-cross-workspace`; use `op revert` on the exact operation this
+  workspace performed.
 - `op revert` inverses one selected operation while retaining later unrelated
   operations.
 - `op restore` replaces whole repository state with the selected historical

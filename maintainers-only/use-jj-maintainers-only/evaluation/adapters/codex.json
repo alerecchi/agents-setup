@@ -4,7 +4,7 @@
   "executable_env": "USE_JJ_EVAL_CODEX",
   "executable_default": "codex",
   "model_env": "USE_JJ_EVAL_CODEX_MODEL",
-  "model_default": "gpt-5.6-sol",
+  "model_default": "gpt-6.1-sol",
   "reasoning_effort_env": "USE_JJ_EVAL_CODEX_REASONING_EFFORT",
   "reasoning_effort_default": "high",
   "fresh_context": "new non-resumed session per trial",

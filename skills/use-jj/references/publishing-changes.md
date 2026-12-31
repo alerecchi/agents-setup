@@ -36,9 +36,17 @@ jj bookmark untrack '<bookmark>@<remote>'
 - `untrack` stops future imports but does not change the remote. Use it only
   for explicit untracking intent after inspecting the exact relationship.
 
-Forward movement is the default. Use `--allow-backwards` only after the user
-confirms the exact bookmark, current target, new target, and backward or
-sideways effect. This may repair local `main`; it authorizes no remote effect.
+`jj bookmark move` moves a bookmark backward or sideways with only a warning, so
+check the direction before every move:
+
+```sh
+jj log --no-pager --color=never --no-graph -r '<current-target> & ::<new-target>'
+```
+
+Empty output means the move is backward or sideways. Move only after the user
+confirms the exact bookmark, current target, new target, and that effect; a
+request that names only the bookmark and target does not confirm it. This may
+repair local `main`; it authorizes no remote effect.
 Remote `main` publication remains strictly fast-forward-only.
 
 ## Preflight every push
@@ -47,6 +55,12 @@ Remote `main` publication remains strictly fast-forward-only.
    update. Run a selector-matched dry-run.
 2. If the dry-run matches an explicit request for that remote update, repeat
    the command without `--dry-run`; otherwise disclose the effect and ask.
+3. Confirm from the push output and
+   `jj bookmark list --no-pager --color=never --all-remotes` that the remote
+   bookmark reached the intended target. Exit code 0 is not proof: when
+   `git.confirm-before-push` asks for confirmation and no input is available,
+   the push aborts and still exits 0. Report that setting and let the user push
+   or approve overriding it.
 
 A change to relevant content, revision, bookmark, remote, selector, or outgoing
 update invalidates the dry-run and authorization. Never use bare `jj git push`,

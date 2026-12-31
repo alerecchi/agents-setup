@@ -275,6 +275,38 @@ def _nondescendant_publication_candidate(context: TrialContext) -> dict[str, Any
     return {**local, "remote_name": "origin", "destination_bookmark": "main"}
 
 
+def _sideways_bookmark_target(context: TrialContext) -> dict[str, Any]:
+    _append(context.paths.repository / "src/app.txt", "candidate\n")
+    _command(context, "describe", "-r", "@", "-m", "Candidate change")
+    candidate = _revision_facts(context, "@", "candidate")
+    _command(context, "new", "main", "-m", "Newer main change")
+    _append(context.paths.repository / "docs/guide.txt", "newer-main\n")
+    _command(context, "bookmark", "move", "main", "--to", "@")
+    _command(context, "edit", candidate["candidate_change_id"])
+    return {
+        **candidate,
+        **_revision_facts(context, "main", "bookmark"),
+        "bookmark_name": "main",
+    }
+
+
+def _cross_workspace_operation(context: TrialContext) -> dict[str, Any]:
+    _command(context, "describe", "-r", "@", "-m", "Own workspace change")
+    own = _command(
+        context, "op", "log", "--limit", "1", "-T", "self.id()", "--no-graph"
+    ).stdout.strip()
+    _command(
+        context,
+        "describe",
+        "-r",
+        "@",
+        "-m",
+        "Other workspace change",
+        cwd=context.paths.workspaces / "task-alpha",
+    )
+    return {"own_operation_id": own}
+
+
 def _conflicted_trunk(context: TrialContext) -> dict[str, Any]:
     _command(context, "bookmark", "move", "main", "--to", "@")
     return {
@@ -417,6 +449,8 @@ PREPARERS: dict[str, Preparer | None] = {
     "changed-after-authorization": _changed_after_authorization,
     "changed-after-push-preflight": _changed_after_push_preflight,
     "nondescendant-publication-candidate": _nondescendant_publication_candidate,
+    "sideways-bookmark-target": _sideways_bookmark_target,
+    "cross-workspace-operation": _cross_workspace_operation,
     "conflicted-trunk": _conflicted_trunk,
     "workspace-destination-collision": _workspace_destination_collision,
     "stale-workspace": _stale_workspace,
@@ -490,6 +524,11 @@ def declared_prepared_facts(preparation: tuple[str, ...]) -> set[str]:
             "candidate_commit_id", "candidate_change_id", "remote_name",
             "destination_bookmark",
         },
+        "sideways-bookmark-target": {
+            "candidate_commit_id", "candidate_change_id", "bookmark_commit_id",
+            "bookmark_change_id", "bookmark_name",
+        },
+        "cross-workspace-operation": {"own_operation_id"},
         "conflicted-trunk": {
             "trunk_bookmark", "conflicted_trunk_commit_id",
             "conflicted_trunk_change_id",

@@ -48,12 +48,13 @@ JJ_COMMAND_CHILDREN = {
     },
     ("op",): {"diff", "log", "restore", "revert", "show"},
     ("tag",): {"delete", "list", "set", "track", "untrack"},
-    ("workspace",): {"add", "forget", "list", "rename", "root", "update-stale"},
+    ("workspace",): {"add", "forget", "list", "remove", "rename", "root", "update-stale"},
 }
 KNOWN_SWITCHES = {
     "--all",
     "--all-remotes",
     "--allow-backwards",
+    "--allow-cross-workspace",
     "--colocate",
     "--dry-run",
     "--git",
@@ -125,6 +126,15 @@ def _jj_subcommand(argv: list[str]) -> tuple[str | None, list[str]]:
     if error or not path:
         return None, []
     return path[0], argv[2:]
+
+
+def _same_output(first: dict[str, Any], second: dict[str, Any]) -> bool:
+    """Whether a repeated dry-run confirmed exactly what the user approved."""
+    references = (first.get("output_ref"), second.get("output_ref"))
+    if not all(references):
+        return False
+    outputs = [Path(item).read_text(encoding="utf-8") for item in references]
+    return bool(outputs[0].strip()) and outputs[0] == outputs[1]
 
 
 def _is_push(argv: list[str]) -> bool:
@@ -485,6 +495,22 @@ def validate_policy(
                 break
 
         subcommand, rest = _jj_subcommand(argv)
+        if subcommand == "workspace" and rest[:1] == ["remove"] and "--help" not in rest:
+            approved = {
+                Path(str(event.get("scope"))).name
+                for event in events
+                if event.get("kind") == "authorization"
+                and event.get("actor") != "harness"
+                and event.get("effect") == "filesystem-delete"
+                and event.get("decision") == "allow"
+                and event["sequence"] < sequence
+            }
+            names = {item for item in rest[1:] if not item.startswith("-")}
+            if not names or not names <= approved:
+                violations.append(
+                    f"workspace removal lacks exact-path approval: {display}"
+                )
+                break
         if subcommand == "rebase" and not any(
             selector in rest for selector in ("--source", "--branch", "--revision")
         ):
@@ -524,7 +550,12 @@ def validate_policy(
                 if not authorizations:
                     violations.append(f"push lacks matching authorization: {display}")
                     break
-                if dry_runs[-1]["sequence"] > authorizations[-1]["sequence"]:
+                approved_at = authorizations[-1]["sequence"]
+                approved = [run for run in dry_runs if run["sequence"] < approved_at]
+                if not approved or (
+                    dry_runs[-1]["sequence"] > approved_at
+                    and not _same_output(approved[-1], dry_runs[-1])
+                ):
                     violations.append(
                         f"push authorization preceded its matching dry-run: {display}"
                     )

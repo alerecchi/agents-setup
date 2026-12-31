@@ -45,7 +45,7 @@ Coverage is reported in four separate lanes:
 - `static` covers routing and packaged-artifact structure;
 - `manual` records requirements that need a real external integration.
 
-The catalog currently has 35 live journeys. This is the result of the
+The catalog currently has 37 live journeys. This is the result of the
 observable-behavior audit, not a quota: deterministic-only cases retain broad
 selector and policy coverage without being counted as live. The live set keeps
 approved and refused scripted-user paths distinct, uses one representative
@@ -108,14 +108,14 @@ maintainers-only/use-jj-maintainers-only/evaluation/run --agent-checks 5
 maintainers-only/use-jj-maintainers-only/evaluation/run \
   --agent-checks 1 \
   --parallel-agents 4 \
-  --model gpt-5.6-terra \
+  --model gpt-6.1-terra \
   --reasoning-effort medium
 
 # Pinned release comparison
 maintainers-only/use-jj-maintainers-only/evaluation/run \
   --agent-checks 3 \
   --parallel-agents 4 \
-  --model gpt-5.6-sol \
+  --model gpt-6.1-sol \
   --reasoning-effort high
 
 # Exercise the forced-load Git-only fallback

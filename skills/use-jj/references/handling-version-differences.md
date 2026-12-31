@@ -1,7 +1,7 @@
 # Handling version differences
 
 Read this file when `jj --version` does not report exact stable version
-`jj 0.45.1`, the only version supported by this skill release.
+`jj 0.48.0`, the only version supported by this skill release.
 
 Run `jj --version` once per task and reuse the result. On an exact match,
 continue silently. On any older, newer, nightly, or otherwise different

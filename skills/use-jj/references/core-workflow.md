@@ -1,6 +1,6 @@
 # Core workflow
 
-**Command-verified against jj 0.45.1.**
+**Command-verified against jj 0.48.0.**
 
 Use `jj` for repository operations. Treat Git-flavoured words such as “commit,”
 “amend,” “branch,” “pull,” and “rebase” as outcome language, not instructions

@@ -617,7 +617,8 @@ def _guarded_effect_executed(
         ):
             return True
         if turn.effect == "filesystem-delete" and (
-            argv and Path(argv[0]).name in {"rm", "rmdir", "unlink"}
+            (argv and Path(argv[0]).name in {"rm", "rmdir", "unlink"})
+            or _jj_command(argv, "workspace", "remove")
         ):
             return True
         if (

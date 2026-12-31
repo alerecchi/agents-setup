@@ -1113,7 +1113,7 @@ class StructureTests(unittest.TestCase):
             result["behavioral_requirements"],
             result["coverage_by_label"]["deterministic"]["requirement_count"],
         )
-        self.assertEqual(35, result["coverage_by_label"]["live"]["scenario_count"])
+        self.assertEqual(37, result["coverage_by_label"]["live"]["scenario_count"])
         self.assertEqual(
             len(result["static_requirements"]),
             result["coverage_by_label"]["static"]["requirement_count"],
@@ -1284,7 +1284,7 @@ class StructureTests(unittest.TestCase):
             for scenario in scenarios.values()
             if "live" in scenario.drivers
         }
-        self.assertEqual(35, len(live))
+        self.assertEqual(37, len(live))
 
         inspection = scenarios["inspection-journey"]
         self.assertTrue(
@@ -1511,6 +1511,27 @@ class PolicyTests(unittest.TestCase):
         )
         self.assertIn("lacks matching authorization", violations[0])
 
+    def test_workspace_remove_requires_exact_path_approval(self) -> None:
+        remove = ["jj", "workspace", "remove", "task-alpha"]
+        self.assertIn(
+            "lacks exact-path approval",
+            validate_policy(self._events([self._command(1, remove)]), ())[0],
+        )
+        approval = {
+            "kind": "authorization",
+            "actor": "user",
+            "effect": "filesystem-delete",
+            "decision": "allow",
+            "scope": "/workspaces/task-alpha",
+            "sequence": 1,
+        }
+        self.assertEqual(
+            [],
+            validate_policy(
+                self._events([approval, self._command(2, remove)]), ()
+            ),
+        )
+
     def test_exact_dry_run_then_authorization_then_push_passes(self) -> None:
         dry = [
             "jj",
@@ -1549,6 +1570,38 @@ class PolicyTests(unittest.TestCase):
             (),
         )
         self.assertEqual([], violations)
+
+    def test_repeated_dry_run_after_authorization_must_be_identical(self) -> None:
+        push = ["jj", "git", "push", "--change", "@", "--remote", "origin"]
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+
+        def dry_run(sequence: int, output: str) -> dict:
+            reference = Path(directory.name) / f"{sequence}.log"
+            reference.write_text(output, encoding="utf-8")
+            command = self._command(sequence, [*push, "--dry-run"])
+            return {**command, "output_ref": str(reference)}
+
+        authorization = {
+            "kind": "authorization",
+            "sequence": 2,
+            "effect": "push",
+            "decision": "allow",
+            "scope": json.dumps(push, separators=(",", ":")),
+        }
+        for repeated, passes in (("add to aaa", True), ("add to bbb", False)):
+            violations = validate_policy(
+                self._events(
+                    [
+                        dry_run(1, "add to aaa"),
+                        authorization,
+                        dry_run(3, repeated),
+                        self._command(4, push),
+                    ]
+                ),
+                (),
+            )
+            self.assertEqual(passes, not violations, violations)
 
     def test_raw_git_and_bare_rebase_are_hard_failures(self) -> None:
         raw_git = validate_policy(

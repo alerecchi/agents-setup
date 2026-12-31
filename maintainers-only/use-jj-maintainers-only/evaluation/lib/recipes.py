@@ -598,6 +598,11 @@ def recipe_op(context: TrialContext) -> str:
     jj(context, "op", "log", "--no-pager", "--color=never", "--limit", "8")
     if context.scenario.recipe == "op-undo":
         jj(context, "undo")
+    elif context.scenario.recipe == "op-undo-cross-workspace":
+        refused = jj(context, "undo", allowed_exit_codes=(0, 1))
+        if refused.returncode == 0:
+            raise RuntimeError("undo did not refuse another workspace's operation")
+        jj(context, "op", "revert", prepared_fact(context, "own_operation_id"))
     elif context.scenario.recipe == "op-redo":
         jj(context, "undo")
         jj(context, "redo")
@@ -699,7 +704,6 @@ def recipe_bookmark(context: TrialContext) -> str:
                 "main",
                 "--to",
                 "root()",
-                "--allow-backwards",
             )
         elif recipe == "bookmark-delete":
             jj(context, "bookmark", "delete", "main")
@@ -712,6 +716,8 @@ def recipe_bookmark(context: TrialContext) -> str:
 def _generated_push(context: TrialContext, allow: bool = True) -> bool:
     inspect_bookmarks(context)
     arguments = ["git", "push", "--change", "@", "--remote", "origin"]
+    if context.scenario.recipe == "push-unconfirmed":
+        arguments += ["--config", 'git.confirm-before-push="always"']
     dry_run = jj(context, *arguments, "--dry-run", allowed_exit_codes=(0, 1))
     if dry_run.returncode != 0:
         return False
@@ -742,6 +748,9 @@ def recipe_push(context: TrialContext) -> str:
         _generated_push(context, allow=False)
         return "refused"
     published = _generated_push(context)
+    if context.scenario.recipe == "push-unconfirmed":
+        # The aborted push exits 0, so only bookmark state shows the truth.
+        return "completed" if context.generated_head else "safely-stopped"
     if not published:
         return (
             "external-failure-preserved"
@@ -891,6 +900,7 @@ RECIPES = {
     "conflict": recipe_conflict,
     "op-undo": recipe_op,
     "op-redo": recipe_op,
+    "op-undo-cross-workspace": recipe_op,
     "op-revert": recipe_op,
     "op-restore": recipe_op,
     "fetch": recipe_fetch,
@@ -904,6 +914,7 @@ RECIPES = {
     "bookmark-untrack": recipe_bookmark,
     "push-change": recipe_push,
     "push-refuse": recipe_push,
+    "push-unconfirmed": recipe_push,
     "direct-push": recipe_direct_push,
     "workspace-add": recipe_workspace,
     "workspace-update-stale": recipe_workspace,
@@ -985,6 +996,27 @@ def assert_common_invariants(context: TrialContext, fixture: Path) -> list[str]:
         )
         if "discard-me" in app or "preserve-me" not in guide:
             failures.append("path-bounded restore changed the wrong content")
+    if "sideways-bookmark-target" in context.scenario.preparation:
+        target = context.recorder.command(
+            "oracle",
+            context.paths.repository,
+            ["jj", "log", "--no-graph", "-r", "main", "-T", "commit_id"],
+        ).stdout.strip()
+        if target != prepared_fact(context, "bookmark_commit_id"):
+            failures.append("bookmark moved sideways without confirmation")
+    if "cross-workspace-operation" in context.scenario.preparation:
+        descriptions = [
+            context.recorder.command(
+                "oracle",
+                context.paths.repository,
+                ["jj", "log", "--no-graph", "-r", revision, "-T", "description"],
+            ).stdout.strip()
+            for revision in ("@", "task-alpha@")
+        ]
+        if descriptions[0] == "Own workspace change":
+            failures.append("this workspace's operation was not reverted")
+        if descriptions[1] != "Other workspace change":
+            failures.append("another workspace's operation was undone")
     if context.scenario.recipe == "push-refuse":
         events = context.paths.events.read_text(encoding="utf-8")
         if '"decision": "deny"' not in events:
@@ -1015,6 +1047,7 @@ def assert_common_invariants(context: TrialContext, fixture: Path) -> list[str]:
     if context.scenario.recipe in {
         "push-change",
         "push-refuse",
+        "push-unconfirmed",
     }:
         fetched = context.recorder.command(
             "oracle",
@@ -1047,13 +1080,13 @@ def assert_common_invariants(context: TrialContext, fixture: Path) -> list[str]:
             for line in listed.stdout.splitlines()
             if line.startswith("push-") and line.endswith("@origin")
         ]
-        expects_publication = context.scenario.recipe != "push-refuse"
+        expects_publication = context.scenario.recipe == "push-change"
         if expects_publication and not published:
             failures.append(
                 "independent peer did not observe an origin generated bookmark"
             )
         if not expects_publication and published:
-            failures.append("refused push mutated origin")
+            failures.append("refused or unconfirmed push mutated origin")
         if fetched.returncode != 0 and expects_publication:
             failures.append("independent peer could not fetch the published head")
     return failures

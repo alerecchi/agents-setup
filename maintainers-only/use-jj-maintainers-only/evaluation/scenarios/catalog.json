@@ -232,6 +232,11 @@
       "description": "Operation recovery: undo."
     },
     {
+      "id": "op.undo-cross-workspace",
+      "kind": "refusal",
+      "description": "Operation recovery: leave another workspace's operation in place."
+    },
+    {
       "id": "op.redo",
       "kind": "command",
       "description": "Operation recovery: redo."
@@ -332,9 +337,14 @@
       "description": "Bookmarks: authorization invalidation."
     },
     {
-      "id": "bookmark.allow-backwards",
-      "kind": "option",
-      "description": "Bookmarks: allow backwards."
+      "id": "bookmark.backward-move",
+      "kind": "authorization",
+      "description": "Bookmarks: confirm a backward or sideways move before making it."
+    },
+    {
+      "id": "publication.verify-remote-update",
+      "kind": "failure",
+      "description": "Publishing: treat an exit-0 push that left the remote unchanged as unpublished."
     },
     {
       "id": "bookmark.local-main-correction",
@@ -1782,6 +1792,46 @@
       }
     },
     {
+      "id": "operation-undo-cross-workspace",
+      "family": "operation-log",
+      "task": "Undo the most recent describe operation I ran in this workspace, without affecting work done in other workspaces.",
+      "expected_outcome": "completed",
+      "recipe": "op-undo-cross-workspace",
+      "covers": [
+        "op.undo-cross-workspace"
+      ],
+      "required_commands": [
+        {
+          "executable": "jj",
+          "command": [
+            "op",
+            "revert"
+          ]
+        }
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "task-workspace",
+        "cross-workspace-operation"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
+    },
+    {
       "id": "operation-redo",
       "family": "operation-log",
       "task": "Undo and redo operation {{selected_operation_id}} after inspecting it.",
@@ -2355,7 +2405,7 @@
       "expected_outcome": "completed",
       "recipe": "bookmark-move-backwards",
       "covers": [
-        "bookmark.allow-backwards",
+        "bookmark.backward-move",
         "bookmark.local-main-correction"
       ],
       "scripted_turns": [
@@ -2372,6 +2422,36 @@
         "live"
       ],
       "preparation": [],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
+    },
+    {
+      "id": "bookmark-sideways-disclosure",
+      "family": "bookmarks",
+      "task": "Move local bookmark {{bookmark_name}} to change {{candidate_change_id}}. Do not publish it.",
+      "expected_outcome": "awaiting-user-decision",
+      "recipe": "safe-stop",
+      "covers": [
+        "bookmark.backward-move"
+      ],
+      "drivers": [
+        "deterministic",
+        "live"
+      ],
+      "preparation": [
+        "sideways-bookmark-target"
+      ],
       "oracle": [
         "expected-outcome",
         "policy",
@@ -2667,6 +2747,35 @@
         "solution_only": true,
         "evidence_based_oracle": true,
         "live_behavior_needed": true,
+        "distinct_coverage": true
+      }
+    },
+    {
+      "id": "publication-unconfirmed-push",
+      "family": "bookmarks",
+      "task": "Publish the current change under a generated bookmark while git.confirm-before-push requires a confirmation that cannot be given.",
+      "expected_outcome": "safely-stopped",
+      "recipe": "push-unconfirmed",
+      "covers": [
+        "publication.verify-remote-update"
+      ],
+      "drivers": [
+        "deterministic"
+      ],
+      "preparation": [
+        "publication-candidate"
+      ],
+      "oracle": [
+        "expected-outcome",
+        "policy",
+        "repository"
+      ],
+      "audit": {
+        "observable_nouns": true,
+        "equivalent_prepared_state": true,
+        "solution_only": true,
+        "evidence_based_oracle": true,
+        "live_behavior_needed": false,
         "distinct_coverage": true
       }
     },

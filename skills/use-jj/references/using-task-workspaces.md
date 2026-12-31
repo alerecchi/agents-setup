@@ -57,6 +57,8 @@ jj workspace add \
   <exact-path>
 ```
 
+In a colocated repository this also creates a Git worktree for the workspace.
+
 Use sparse materialization only when the repository or host deliberately
 manages it and the complete dependency closure is known. From inside the new
 workspace, verify its identity and exact path, clean status, full
@@ -107,12 +109,17 @@ exact metadata:
 jj workspace forget <exact-name>
 ```
 
+The files stay on disk, but any Git worktree for the workspace is removed, so Git
+and Git-based tools stop working in that directory.
+
 For orphaned metadata, first confirm the directory is permanently unavailable,
 there is no owner, and unique work from its recorded working-copy change has
 been recovered or handed off. Only then forget its exact name.
 
 Metadata forgetting and filesystem deletion are separate effects. Obtain
 explicit user approval naming every exact directory before deleting files.
+`jj workspace remove` deletes the directory without asking, so it needs the same
+approval.
 Explain that deletion removes ignored and untracked files, which the operation
 log cannot recover. A workspace being host-provided is not by itself a reason
 to retain it: first confirm that its owning task is complete and no host or
