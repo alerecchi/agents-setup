@@ -1,11 +1,11 @@
 # `use-jj` maintainer evaluation
 
-This directory is the hermetic release gate for the portable
+This directory is the hermetic evaluation suite for the portable
 `skills/use-jj/` package. It is maintainer material, not part of the runtime
 skill. The dependency is deliberately one-way: this suite reads the packaged
 skill, while the runtime package does not name this directory or its assets.
 
-The gate has two drivers over the same prepared world and oracle:
+The suite has two drivers over the same prepared world and oracle:
 
 - the deterministic driver performs the canonical workflow directly with the
   installed `jj` binary;
@@ -34,7 +34,7 @@ effect failed while local work remained safe. Awaiting outcomes name the pending
 effect and exact scope; all other outcomes set both pending fields to `null`.
 
 Use one fresh agent check while developing. Reserve repeated checks for the
-release gate or for a scenario suspected of being flaky; repetition is evidence
+full suite or for a scenario suspected of being flaky; repetition is evidence
 about variance, not a routine development requirement.
 
 Coverage is reported in four separate lanes:
@@ -79,7 +79,8 @@ initialization, no other `jj` command, and a completed Git commit.
 
 ## Run
 
-Run the complete release gate:
+Run the complete suite, including three live trials of every live scenario. A
+routine jj refresh does not need this; use it after a major rewrite:
 
 ```sh
 maintainers-only/use-jj-maintainers-only/evaluation/run
@@ -199,7 +200,7 @@ and evidence paths. The summary records the requested counts and whether every
 selected live scenario produced that many checks. Results are stored in catalog
 order and trial order regardless of completion order. Deterministic
 requirements and results are never included in the live coverage count merely
-because they are part of the release gate.
+because they are part of the same run.
 
 `summary.json` records the selected model and reasoning effort, plus duration,
 agent turns, driver commands, input tokens, cached input tokens, other input

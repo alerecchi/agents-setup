@@ -49,13 +49,13 @@ Project-scoped copies of these profiles live in `.codex/agents/` and are loaded 
   journals live in ignored `.scratch/`. Root license changes are included in
   review, sealing, stale-proposal checks, and recovery. Run `recover` after an
   interrupted apply. Older pending proposals must be recreated.
-- `use-jj-maintainers-only/evaluation/run`: Runs the hermetic deterministic and
-  fresh-agent release gate for the `use-jj` skill. Evaluation
-  assets remain structurally outside the distributable skill.
-- `use-jj-maintainers-only/refresh-jj-version/`: Provides the separately
-  selected, human-only workflow for refreshing `use-jj` to one exact stable
-  jj release. It leaves a fully evaluated local working-copy change and never
-  publishes it.
+- `use-jj-maintainers-only/evaluation/run`: Runs the scripted and fresh-agent
+  evaluation suite for the `use-jj` skill. Evaluation assets remain structurally
+  outside the distributable skill.
+- `use-jj-maintainers-only/refresh-jj-version/`: Human-invoked skill that updates
+  `use-jj` to one installed stable jj release: read the changelog, run the
+  scripted suite, edit, verify affected scenarios, and hand off an unpublished
+  local change.
 
 ## License
 
